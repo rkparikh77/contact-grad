@@ -89,6 +89,21 @@ def main():
         out[f"auroc_{s}_minus_rel_se"] = {
             "all": auroc(X[s], y) - auroc(X["rel_se"], y),
             "ci": cluster_ci(lambda i: auroc(X[s][i], y[i]) - auroc(X["rel_se"][i], y[i]), group)}
+    # ---- post hoc (not in PREDICTIONS.md): where does each score fail, and does OR-ing two of them help?
+    zbias = np.array([abs(r["FoBG"]["mean_err"]) / max(r["FoBG"]["mean_se"], 1e-300) for r in R])
+    biased = (zbias > 5) & y  # FoBG demonstrably biased (strict discontinuity nearby) and worse than ZoBG
+    out["post_hoc"] = {"n_biased_settings": int(biased.sum()), "flagged_among_biased": {}, "combined_S1_or_S3": {}}
+    for s in SCORES:
+        thr = fit_threshold(X[s][~biased], y[~biased])  # fitted without the biased settings
+        out["post_hoc"]["flagged_among_biased"][s] = float((X[s][biased] > thr).mean())
+    for name, (tr, te) in splits.items():
+        t1, t3 = fit_threshold(X["rel_se"][tr], y[tr]), fit_threshold(X["paired_z"][tr], y[tr])
+        comb = np.maximum(np.log(X["rel_se"] + 1e-300) - np.log(t1), np.log(X["paired_z"] + 1e-300) - np.log(t3))
+        out["post_hoc"]["combined_S1_or_S3"][name] = {
+            "auroc_test": auroc(comb[te], y[te]), "auroc_test_ci": cluster_ci(lambda i: auroc(comb[te][i], y[te][i]), group[te]),
+            "balanced_acc_test": bal_acc(comb[te] > 0, y[te]),
+            "balanced_acc_test_ci": cluster_ci(lambda i: bal_acc(comb[te][i] > 0, y[te][i]), group[te]),
+            "flagged_among_biased_test": float((comb[te & biased] > 0).mean()) if (te & biased).any() else None}
     save("diagnostic.json", out)
 
     print(f"{len(R)} settings in {out['n_groups']} (task, model) groups; FoBG worse than ZoBG at N=100 in {100 * y.mean():.0f}%")
@@ -98,6 +113,13 @@ def main():
         for name, v in o["splits"].items():
             print(f"   {name}: AUROC {v['auroc_test']:.2f} {np.round(v['auroc_test_ci'], 2)}  bal.acc {v['balanced_acc_test']:.2f} "
                   f"{np.round(v['balanced_acc_test_ci'], 2)}  per-batch bal.acc {v['per_batch_balanced_acc_test']:.2f} (n={v['n_test']}, thr={v['threshold']:.3g})")
+
+    ph = out["post_hoc"]
+    print(f"\npost hoc: {ph['n_biased_settings']} settings where the FoBG is demonstrably biased; flagged by "
+          + ", ".join(f"{NICE[s][:2]} {100 * v:.0f}%" for s, v in ph["flagged_among_biased"].items()))
+    for name, v in ph["combined_S1_or_S3"].items():
+        print(f"   S1 or S3, {name}: AUROC {v['auroc_test']:.2f} {np.round(v['auroc_test_ci'], 2)}  bal.acc {v['balanced_acc_test']:.2f} "
+              f"{np.round(v['balanced_acc_test_ci'], 2)}  flags biased: {v['flagged_among_biased_test']}")
 
     import matplotlib
 

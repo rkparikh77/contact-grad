@@ -401,3 +401,35 @@ def test_sticking_impact_gradient_is_zero_or_mu_and_right_only_on_average():
     np.testing.assert_allclose(S[nonzero], mu, atol=1e-9)
     assert nonzero.mean() == pytest.approx(beta, rel=0.05)
     assert S.mean() == pytest.approx(vx / vn, rel=0.05)
+
+
+def test_impact_onto_a_frictional_body_hides_the_contact_time_in_rare_samples():
+    """Complementarity model: a pusher at speed v_p hits a resting object that
+    has ground friction; no other forces. In continuous time the object's travel
+    v_p^2 / (4 mu g) does not depend on the initial gap. In the discrete model
+    (DERIVATIONS 4.6) d(travel)/d(gap) is -m_p / (m_p + m_o) = -1/2 except on a
+    fraction beta = mu m_o g h / (m_p v_p) of touchdown phases, where the object
+    sticks during the impact step and the derivative is +(1 - beta) / (2 beta)."""
+    from contact_grad.sim import STICK
+
+    task = make_push(None)
+    m, vp, n, steps = task.model, 1.5, 8000, 250
+    beta = 0.5 * G * H / vp
+    gap = 0.2 + np.linspace(0, 2, n, endpoint=False) * vp * H  # two steps' worth of phase
+    x0 = np.zeros((n, 8))
+    x0[:, 1] = x0[:, 3] = 0.1
+    x0[:, 2], x0[:, 4] = 0.2 + gap, vp
+    S0 = np.zeros((n, 8, 1))
+    S0[:, 2, 0] = 1
+    r = rollout(m, x0, np.zeros((n, steps, 1)), dx0=S0, traj=True)
+    assert np.abs(r["x"][:, 4:]).max() < 1e-9  # everything has stopped (the frictionless pusher up to round-off)
+    travel, S = r["x"][:, 2] - x0[:, 2], r["S"][:, 2, 0] - 1
+    assert travel.mean() == pytest.approx(vp**2 / (4 * 0.5 * G), rel=0.02)  # O(h): 1.3% low at h = 0.002
+    modes = m.modes[r["modes"]]  # (n, steps, contact)
+    first = np.argmax(modes[:, :, 2] != 0, axis=1)  # the impact step
+    stick = modes[np.arange(n), first, 1] == STICK
+    assert stick.mean() == pytest.approx(beta, rel=0.1)
+    np.testing.assert_allclose(S[~stick], -0.5, atol=1e-9)
+    np.testing.assert_allclose(S[stick], (1 - beta) / (2 * beta), rtol=0.02)
+    assert abs(S.mean()) < 0.03  # right on average: the continuous-time answer is 0
+    assert S.var() == pytest.approx(0.25 * (1 - beta) / beta, rel=0.1)  # grows like 1 / h

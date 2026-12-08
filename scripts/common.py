@@ -60,9 +60,15 @@ def fine_landscape(task, k, H=None, h=None):
     from contact_grad import estimators as E
 
     p = os.path.join(CACHE, f"{task}_{'lcp' if k is None else int(k)}_{H or 'default'}_{h or 'default'}.npz")
-    if not os.path.exists(p):
-        os.makedirs(CACHE, exist_ok=True)
-        u = np.linspace(LO, HI, NFINE)
-        np.savez(p, u=u, f=E.evaluate(make(task, k, H, h).unit_slice(*SLICES[task]), u[:, None], False)[0])
-    d = np.load(p)
-    return d["u"], d["f"]
+    fn = make(task, k, H, h).unit_slice(*SLICES[task])
+    u = np.linspace(LO, HI, NFINE)
+    probe = np.arange(0, NFINE, NFINE // 16)
+    if os.path.exists(p):
+        f = np.load(p)["f"]
+        # a cache from an older definition of the task must not be reused silently
+        if len(f) == NFINE and np.allclose(f[probe], E.evaluate(fn, u[probe, None], False)[0], rtol=1e-9, atol=1e-12):
+            return u, f
+    os.makedirs(CACHE, exist_ok=True)
+    f = E.evaluate(fn, u[:, None], False)[0]
+    np.savez(p, f=f)
+    return u, f

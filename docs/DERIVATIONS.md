@@ -327,8 +327,9 @@ Consequences:
   concentrated on a few phases (measured: at $hk/m = 200$ the derivative ranges
   from $-24.7$ to $+2.3$ around a secant slope of $-0.22$), which is the
   structure Suh et al. call empirical bias.
-- Each further impact multiplies sensitivities again, so the per-sample variance
-  of the FoBG grows at least like $(hk/m)^2$ per impact.
+- Each further impact multiplies sensitivities again, so one expects the
+  per-sample variance of the FoBG to grow roughly like $(hk/m)^2$ per impact
+  (measured in the note, section 3.3).
 
 Bound (18) is measured to hold, and to be tight within a factor of about 4, for
 $hk/m$ from 0.25 to 200.
@@ -361,6 +362,57 @@ empirical variance with probability $(1 - \beta)^N$. This is
 $(\beta, \Delta, 0)$-empirical bias in the sense of Suh et al. Definition 3.4,
 produced by the time discretisation of an inelastic impact, in a model with no
 stiffness parameter at all.
+
+### 4.6 Impact onto a body held by friction: the contact time hides in rare samples
+
+A pusher (mass $m_p$, speed $v_p$, frictionless) hits an object at rest (mass
+$m_o$, ground friction $\mu$); no other forces. In continuous time the impact
+is inelastic, $v_c = m_p v_p/(m_p + m_o)$, friction then stops both, and the
+object's travel does not depend on the initial gap $g_0$ between them:
+$\partial(\text{travel})/\partial g_0 = 0$.
+
+Discrete model. Let step $j$ be the first with a contact impulse, with gap
+$\phi$ before it and pusher free velocity $v_{p,f}$.
+
+- *Typical case: the object slides during the impact step.* The contact closes
+  the gap at the end of the step, $v_p^+ - v_o^+ = \phi/h$, and momentum is
+  shared, so $v_o^+ = v_{cm} - \frac{m_p}{m_p + m_o}\frac{\phi}{h}$ with
+  $v_{cm}$ independent of $\phi$. The object's position moves by $h v_o^+$;
+  on the next step the relative velocity is zeroed and every later step is the
+  same for all $\phi$. Hence
+
+$$\frac{\partial(\text{travel})}{\partial g_0} = -\frac{m_p}{m_p + m_o} .$$
+
+- *Rare case: the object sticks during the impact step.* If the impulse needed
+  to close the gap, $\lambda_c = m_p(v_{p,f} - \phi/h)$, is below the friction
+  capacity $\mu m_o g h$, the object does not move and the ground absorbs
+  $\lambda_c$. As $g_0$ varies, $v_{p,f} - \phi/h$ sweeps $(0, v_p)$
+  uniformly, so this happens on a fraction
+
+$$\beta = \frac{\mu\,m_o\,g\,h}{m_p\,v_p}$$
+
+  of touchdown phases. There $v_p^+ = \phi/h$, so
+  $\partial v_p^+/\partial\phi = 1/h$ and the common velocity after the next
+  step changes by $\frac{m_p}{m_p + m_o}\frac{1}{h}$ per unit gap.
+
+The map is continuous, so the average derivative over the phase is the
+continuous-time value 0, which fixes the rare-case value:
+
+$$\frac{\partial(\text{travel})}{\partial g_0} = \begin{cases} -\dfrac{m_p}{m_p + m_o} & \text{w.p. } 1 - \beta\\[6pt] +\dfrac{1 - \beta}{\beta}\dfrac{m_p}{m_p + m_o} & \text{w.p. } \beta\end{cases}, \qquad \mathrm{Var} = \Big(\frac{m_p}{m_p + m_o}\Big)^2\frac{1 - \beta}{\beta} \propto \frac{1}{h}. \tag{22}$$
+
+With $m_p = m_o$, $\mu = 0.5$, $v_p = 1.5$ m/s, $h = 0.002$ s:
+$\beta = 0.0065$, values $-0.5$ and $+76$, variance 38. So:
+
+- almost every rollout reports $-0.5$ where the answer is $0$, with no spread
+  at all: a batch of $N$ misses the rare case with probability
+  $(1 - \beta)^N$ (52% at $N = 100$);
+- **refining the time step makes it worse**: $\beta \propto h$, so the
+  variance grows like $1/h$. This is the opposite of the penalty model, whose
+  phase error (18) shrinks with $h$.
+
+The tutorial of Beker et al. cites Stewart and Anitescu (2010) for sensitivity
+errors of time-discretised discontinuous dynamics that do not vanish with the
+time step; (20) and (22) are two concrete instances in this model.
 
 ## 5. Gradient estimators
 
@@ -427,6 +479,7 @@ which needs a user-chosen range.
 | (16) elastic bounce, secant slope | `test_stiff_elastic_bounce_secant_slope_tends_to_saltation` |
 | (17), (18) phase error $hk/m$ | `test_contact_rotation_residual_is_bounded_by_h_omega_squared`, `test_pathwise_derivative_through_penalty_bounce_has_phase_error_h_k_over_m`, `test_pathwise_derivative_is_accurate_only_when_h_k_over_m_is_small` |
 | (20) sticking impact: 0 or $\mu$ | `test_sticking_impact_gradient_is_zero_or_mu_and_right_only_on_average` |
+| (22) impact onto a frictional body: $-1/2$ or $+(1-\beta)/(2\beta)$ | `test_impact_onto_a_frictional_body_hides_the_contact_time_in_rare_samples` |
 | 5.1 unbiased zeroth order, reference | `test_all_estimators_agree_on_a_smooth_function`, `test_reference_quadrature_matches_closed_form_across_a_jump`, `test_reference_agrees_with_antithetic_zobg_on_a_contact_task` |
 | 5.3 ramp moments | `test_heaviside_fobg_is_zero_and_zobg_matches_the_gaussian_density`, `test_ramp_fobg_mean_and_variance_match_closed_form`, `test_ramp_variance_grows_like_one_over_nu` |
 | 5.4 interpolation weight | `test_alpha_rule_cases` |

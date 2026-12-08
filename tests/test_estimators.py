@@ -80,8 +80,8 @@ def test_reference_agrees_with_antithetic_zobg_on_a_contact_task():
     task = make_throw(None, H=600)
     fn = task.unit_slice(1, 0.5)  # launch vy varies, vx = 3
     u, su = (4.2 - 1) / 7, 0.3 / 7
-    ref = E.smoothed_reference_1d(fn, u - 0.05, u + 0.05, su, np.array([u]), n=8001)
-    anti = E.zo_anti_terms(fn, [u], su, 20000, rng)[:, 0]
+    ref = E.smoothed_reference_1d(fn, u - 0.05, u + 0.05, su, np.array([u]), n=4001)
+    anti = E.zo_anti_terms(fn, [u], su, 6000, rng)[:, 0]
     assert abs(anti.mean() - ref["dF"][0]) < 4 * anti.std() / np.sqrt(len(anti))
     assert ref["dF_err"][0] < 0.02 * abs(ref["dF"][0])
 

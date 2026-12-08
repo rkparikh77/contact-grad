@@ -44,6 +44,8 @@ def settings():
                 S.append(dict(sweep="horizon", task="hop", k=k, theta=th, sigma=SIGMA, H=H))
     for th in GRID:  # post-hoc check of the h k / m law: same k, four times smaller step
         S.append(dict(sweep="dt", task="push", k=1e4, theta=th, sigma=SIGMA, H=2000, h=5e-4))
+    for th in GRID:  # post-hoc check of DERIVATIONS 4.6: complementarity FoBG variance should grow as h shrinks
+        S.append(dict(sweep="dt_compl", task="push", k=None, theta=th, sigma=SIGMA, H=2000, h=5e-4))
     for i, s in enumerate(S):
         s["id"] = i
     return S
@@ -117,7 +119,10 @@ def main():
     S = settings()
     for s in S:
         s["gamma"] = gammas[(s["task"], s["k"])]
-    if len(sys.argv) > 1:  # smoke test: python exp_bias_variance.py 5
+    only = sys.argv[2].split(",") if len(sys.argv) > 2 and sys.argv[1] == "--only" else None
+    if only:  # rerun some settings and merge: --only throw (a task's grid and sigma sweeps) or --only dt_compl (a sweep)
+        S = [s for s in S if (s["task"] in only and s["sweep"] in ("grid", "sigma")) or s["sweep"] in only]
+    elif len(sys.argv) > 1:  # smoke test: python exp_bias_variance.py 5
         S = S[:: len(S) // int(sys.argv[1])]
     # build the landscape caches first, one per distinct simulator, in parallel
     keys = sorted({(s["task"], s["k"], s.get("H"), s.get("h")) for s in S}, key=str)
@@ -126,7 +131,17 @@ def main():
         pool.starmap(fine_landscape, keys)
         print(f"landscapes ready in {time.time() - t0:.0f}s; running {len(S)} settings", flush=True)
         res = pool.map(run, S, chunksize=1)
-    save("bias_variance.json" if len(sys.argv) == 1 else "bias_variance_smoke.json", res)
+    if only:  # merge into the full result file
+        new = {r["id"]: r for r in res}
+        save("bias_variance_only_" + "_".join(only) + ".json", res)
+        import os
+        from common import RESULTS
+        if os.path.exists(os.path.join(RESULTS, "bias_variance.json")):
+            old = {r["id"]: r for r in load("bias_variance.json")}
+            old.update(new)
+            save("bias_variance.json", [old[i] for i in sorted(old)])
+    else:
+        save("bias_variance.json" if len(sys.argv) == 1 else "bias_variance_smoke.json", res)
     print(f"done in {time.time() - t0:.0f}s; errors: {sum('error' in r for r in res)}")
 
 

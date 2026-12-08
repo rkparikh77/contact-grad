@@ -23,6 +23,9 @@ def one(args):
     out = {"task": task, "k": k, "grid": grid, "F": ref["F"], "dF": ref["dF"], "dF_err": ref["dF_err"],
            "gamma": 0.5 * float(np.median(np.abs(ref["dF"]))), "u": up, "f": fp, "g": gp[:, 0],
            "f_min": float(f[(u >= 0) & (u <= 1)].min()), "f_max": float(f[(u >= 0) & (u <= 1)].max())}
+    t = MAKERS[task](k)  # contact-mode changes per rollout, over 400 random parameter pairs
+    sw = t(np.random.default_rng(5).uniform(t.lo, t.hi, (400, 2)), grad=False)[2]["switches"]
+    out["mode_changes_median"], out["mode_changes_max"] = float(np.median(sw)), int(sw.max())
     if k is None:  # 2-D map with the complementarity model
         n = 61
         a, b = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, n), indexing="ij")
@@ -72,13 +75,13 @@ def main():
         a.plot(xg, r0["dF"] / w, "-", color="#c0392b", lw=1.5, label="reference dF/dtheta (complementarity)")
         a.set_yscale("symlog", linthresh=max(1e-3, float(np.abs(r0["dF"] / w).max())))
         a.set_xlabel(t.labels[axis]); a.set_ylabel("gradient (symlog)")
-        a.set_title("gradient of one rollout vs gradient of the smoothed cost", fontsize=10); a.legend(fontsize=7)
+        a.set_title("one-rollout gradient vs smoothed gradient", fontsize=10); a.legend(fontsize=7)
     fig.suptitle("Simulation only. Rows: throw, push, hop.", fontsize=10)
     fig.tight_layout()
     os.makedirs(FIGS, exist_ok=True)
     fig.savefig(os.path.join(FIGS, "landscapes.png"), dpi=130)
     for r in res:
-        print(f"{r['task']:6s} {mname(r['k']):18s} gamma={r['gamma']:.4g} max ref quadrature err={r['dF_err'].max():.2e} "
+        print(f"{r['task']:6s} {mname(r['k']):18s} mode changes median {r['mode_changes_median']:.0f} max {r['mode_changes_max']} gamma={r['gamma']:.4g} max ref quadrature err={r['dF_err'].max():.2e} "
               f"(median |dF|={np.median(np.abs(r['dF'])):.3g})")
 
 
