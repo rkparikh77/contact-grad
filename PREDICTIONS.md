@@ -255,16 +255,19 @@ should be read; the note, appendix and README were revised accordingly.
 - **k = 1e5 at h = 0.002 s** resolves the contact half-period with 5 steps.
   The variances quoted for it (3.1e5, 1.8e13) are medians of heavy-tailed
   values that span up to ten orders of magnitude across parameter values.
-- **H2.** The ZoBG is unbiased in expectation, but on the flat side of throw
-  its own 100-sample interval covers the reference only 4% to 61% of the time
-  at three of nine parameter values.
+- **H2.** The ZoBG is unbiased in expectation, but within a few sigma of
+  throw's jump its own 100-sample interval covers the reference only 4% to 61%
+  of the time, at three of nine parameter values.
 - **H5 coverage.** 0.58 is the median over 9 parameter values of the fraction
   of 100 batches whose interval (mean +/- 1.96 s / sqrt(100)) contains the
   quadrature reference. A rerun with fresh noise and 2070 batches gave a median
-  of 0.57 and a pooled 0.60 [0.58, 0.62]. The 0.18 at the smaller step rests on
-  900 batches (pooled: 0.29).
-- **H8c.** FoBG's tuned step on push, k = 1e5, was the smallest on the grid.
-  With steps up to 100 times smaller it succeeded on 3 of 20 seeds. Wilson
+  of 0.57 and a pooled 0.60 [0.58, 0.62]. The 0.18 at the smaller step is a
+  median [0.16, 0.24] over 900 batches (pooled: 0.29 [0.26, 0.32]); not rerun.
+- **H8c.** Five of the 20 starting points on push, k = 1e5, already meet the
+  success threshold, so the FoBG's 2 of 20 is worse than not moving. Its tuned
+  step was the smallest on the grid; with steps up to 100 times smaller the
+  smallest was chosen again and gave 3 of 20. The verdict stands, but the step
+  sweep is not bracketed and clipped steps were not tried. Wilson
   intervals: 2/20 is 3% to 30%, 20/20 is 84% to 100%.
 - **H10.** The 27 groups were 24 distinct simulators (hop at 1000 steps was
   counted twice); intervals are now 0.82 [0.70, 0.92] for S1, and S2 minus S1,

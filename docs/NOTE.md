@@ -74,8 +74,9 @@ times noise density, an elementary identity of which Suh et al.'s Example 3.3
 is the unit-step case: measured 12.525 (standard error 0.022), predicted
 12.531, where the reference gradient is $-15.31$. At the jump it scales as
 $1/\sigma$ (fitted slopes $-1.00$ and $-1.04$). The ZoBG is unbiased, but on
-the flat side its 100-sample interval also under-covers (4% to 61% at three
-parameter values): rare large terms hurt both estimators' error bars.
+within a few $\sigma$ of the jump its 100-sample interval also under-covers
+(4% to 61% at three parameter values): rare large terms hurt both estimators'
+error bars.
 
 **Stiffness (agrees, with a caveat about resolution).**
 
@@ -114,15 +115,17 @@ law for the variance on the tasks.
 is biased on throw exactly as above, as Suh et al. anticipated for implicit
 time stepping. Not predicted: on push its FoBG has 6 times the ZoBG's variance
 and its own 100-sample interval covers the reference in only 58% of batches
-(median over 9 parameter values, range 0.32 to 0.95; a rerun with fresh noise
-and 2070 batches gave 0.57, pooled 0.60 [0.58, 0.62]; ZoBG: 0.92). The
+(median over 9 parameter values, interval [0.51, 0.64], range 0.32 to 0.95; a
+rerun with fresh noise and 2070 batches gave 0.57, pooled 0.60 [0.58, 0.62];
+ZoBG: 0.92). The
 derivation explains it: when friction can hold the object during the impact
 step, almost every rollout reports $-\tfrac12$ where the answer is 0, and a
 fraction $\beta = \mu m_o g h/(m_p v_p) = 0.0065$ reports $+76$. The mean is
 right; a batch that misses the rare case is confidently wrong. This is
 empirical bias in Suh et al.'s sense, caused by time discretisation, and since
 $\beta \propto h$ a four times smaller step made it worse (variance up 4.2
-times [3.6, 5.6], median coverage 0.18 on 900 batches). Gradient errors of
+times [3.6, 5.6]; median coverage 0.18 [0.16, 0.24], pooled 0.29 [0.26, 0.32],
+on 900 batches, not rerun). Gradient errors of
 time-stepping schemes that do not vanish with the step are known in general
 (Stewart and Anitescu 2010).
 
@@ -133,13 +136,20 @@ near 1000 steps. Same trend as Suh et al.'s Figure 6; I did not test for chaos.
 **Descent.** On push with $k = 10^5$, FoBG descent reached the success
 threshold on 2 of 20 seeds (Wilson interval 3% to 30%) and ZoBG on 20 of 20
 (84% to 100%); exact sign test on the 18 discordant seeds, $p = 8\times10^{-6}$.
-FoBG's tuned step was the smallest offered, so I repeated the cell with steps
-up to 100 times smaller: 3 of 20. With soft contact ($k = 10^2$) the two end
+Five of the 20 starting points already meet the threshold, so first-order
+descent did worse than not moving. FoBG's tuned step was the smallest offered;
+with steps up to 100 times smaller the best was again the smallest, at 3 of
+20. On the tuning seeds all eight step sizes, multipliers 0.001 to 3, left
+the mean cost at 0.27 to 0.36 against the ZoBG's 0.01; the sweep is not
+bracketed from below. Gradient clipping or
+normalisation, the obvious remedy for heavy-tailed gradients, was not tried.
+With soft contact ($k = 10^2$) the two end
 level ($+0.0001$ [$-0.0007$, $+0.0012$]). Throw and hop are **unresolved**:
 success rates differ by 10 to 20 points with intervals of about $\pm 20$, and
 an earlier run with different noise moved single cells by up to 35 points. The
-comparison is at equal rollouts; a FoBG rollout cost 3 to 5 times a ZoBG
-rollout with penalty contact, so equal compute would favour ZoBG further. With
+comparison is at equal rollouts; a rollout with sensitivities took about 5 to
+6 times as long as one without for penalty contact (1.1 times for
+complementarity), so equal compute would favour ZoBG further. With
 my tolerance rule and 8 + 8 rollouts, AoBG put zero weight on the FoBG in 38%
 to 95% of steps; that reflects my settings, not the method in general.
 
@@ -183,7 +193,9 @@ complementarity model and not in the continuous penalty model.
   with its label; there are only three tasks to hold out, and 27 of the 251
   settings repeat another with fresh noise.
 - Thirteen hypothesis parts and several post hoc looks, with no correction for
-  multiplicity.
+  multiplicity. Two of 117 ZoBG-anti mean errors exceeded 3 standard errors
+  (one is a zero-variance case next to throw's jump; one, z = 3.05 on push,
+  is unexplained).
 - The interpolated estimator uses a normal-approximation radius and a
   $\gamma$ fixed by a rule of mine, not the paper's Bernstein bound.
 - `results/bias_variance.json` is one full run plus two merged partial reruns;

@@ -46,22 +46,25 @@ per-parameter variances span 1e2 to 1e12: read it as an order of magnitude.
   carry the correction. On the push task the interval of a 100-rollout batch
   (batch mean plus or minus 1.96 standard errors) contained the reference
   gradient in 58% of batches (median over 9 parameter values; 0.60 [0.58,
-  0.62] pooled in a rerun with 2070 batches; zeroth-order: 92%), and in 18%
-  with a four times smaller step. Errors of this kind in time-stepping schemes
+  0.62] pooled in a rerun with 2070 batches; zeroth-order: 92%). With a four
+  times smaller step the median fell to 18% [16%, 24%] (29% pooled, 900
+  batches). Errors of this kind in time-stepping schemes
   are known in general (Stewart and Anitescu 2010); two cases are worked out
   in closed form here.
 - **Optimisation.** At 16 rollouts per step, plain first-order descent reached
   the pre-declared success threshold on the stiff push task on 2 of 20 seeds
-  (interval 3% to 30%; zeroth-order: 20 of 20, 84% to 100%), and on 3 of 20
-  with steps up to 100 times smaller. On the soft push task the two ended
-  level. Throw and hop are unresolved: differences of 10 to 20 points with
+  (interval 3% to 30%; zeroth-order: 20 of 20, 84% to 100%). Five of the 20
+  starting points already met it, so first-order descent did worse than not
+  moving, also with steps up to 100 times smaller (3 of 20); clipped steps
+  were not tried. On the soft push task the two ended level. Throw and hop are unresolved: differences of 10 to 20 points with
   intervals of about 20. The interpolated estimator, with my tolerance rule
   and 8 + 8 rollouts, put zero weight on the first-order term in 38% to 95% of
   steps.
 - **A prediction of mine that failed.** I expected a batch's empirical variance
-  to be a poor warning sign. It ranked settings best (AUROC 0.82 [0.70, 0.92]
-  over 251 settings, base rate 56%; 0.80 from a single batch), though it shares
-  rollouts with the label and missed half of the strictly biased cases. A
+  to be a poor warning sign. It had the highest point estimate of the three
+  scores (AUROC 0.82 [0.70, 0.92] over 251 settings, base rate 56%; 0.80 from
+  a single batch; its lead over the other two is not significant), though it
+  shares rollouts with the label and missed half of the strictly biased cases. A
   threshold fitted on other tasks gave balanced accuracy of only 0.63 to 0.78.
 
 Of 13 pre-registered hypothesis parts, 7 were confirmed, 3 were mixed or

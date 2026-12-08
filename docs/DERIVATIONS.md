@@ -46,10 +46,9 @@ $\delta = 0$ when the bodies approach, so the force, and therefore the discrete
 step map, would jump at touchdown by $h c' |\dot\delta| / m$. Form (2) vanishes
 at $\delta = 0$, so the step map is continuous and locally Lipschitz. That keeps
 "continuous but stiff" separate from "strictly discontinuous" in the
-experiments. A force of the form $k\delta^n(1 + c\dot\delta)$ is usually
-attributed to Hunt and Crossley (1975), whom Suh et al. name for spring-like
+experiments. (Suh et al. name Hunt and Crossley (1975) for spring-like
 contact. That paper is background I did not consult; everything used here is
-derived below.
+derived below.)
 
 ### 2.2 Discrete update (semi-implicit Euler)
 
@@ -156,9 +155,9 @@ jumps on:
 
 ### 3.1 Conditions
 
-Impulses $\lambda$ over one step, inelastic, gap-stabilised (a scheme of the
-Stewart-Trinkle / Anitescu-Hart type as the tutorial of Beker et al. describes
-them; the originals are background I did not consult):
+Impulses $\lambda$ over one step, inelastic, gap-stabilised (the time-stepping scheme as the tutorial of Beker et al. describes it; the
+tutorial attributes such schemes to Stewart and Trinkle and to Anitescu and
+co-authors, whose papers I did not consult):
 
 $$v^+ = v_f + M^{-1} J^\top \lambda, \qquad v_f = v + h M^{-1} F(q, v, u), \qquad q^+ = q + h v^+, \tag{7}$$
 
@@ -583,8 +582,7 @@ which needs a user-chosen range.
 - D. E. Stewart, M. Anitescu, "Optimal control of systems with discontinuous differential equations", Numerische Mathematik 114(4), 2010, doi:10.1007/s00211-009-0262-2 (abstract only, at https://www.osti.gov/biblio/972578).
 - Wikipedia, "Leapfrog integration", https://en.wikipedia.org/wiki/Leapfrog_integration (the stability limit $\Delta t < 2/\omega$).
 
-Background, not consulted. These are named only as Suh et al., the tutorial
-or Paulus et al. describe them, and nothing here relies on their content:
-Stewart and Trinkle (time-stepping complementarity schemes); Anitescu, and
-Anitescu and Hart (convex relaxation, constraint stabilisation); Hunt and
-Crossley 1975 (nonlinear spring-damper contact); Hu et al. 2020 (DiffTaichi).
+Background, not consulted. These are named by Suh et al., the tutorial or
+Paulus et al.; I did not open them and nothing here relies on their content:
+Stewart and Trinkle; Anitescu; Anitescu and Hart; Hunt and Crossley (1975);
+Hu et al. (2020).

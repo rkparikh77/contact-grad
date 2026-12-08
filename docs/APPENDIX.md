@@ -71,8 +71,8 @@ bias scales as $1/\sigma$ (fitted slopes $-0.999$ and $-1.036$). On the flat
 "hit the face" side 94% to 100% of rollouts have zero gradient, the FoBG's
 empirical variance is 0.01 to 1.3, and its own interval covers the truth 0% to
 4% of the time. ZoBG is unbiased in expectation throughout, with variance 71 to
-151. Its batches are not all honest either: on the flat side, where nearly
-every sample equals the baseline and rare ones cross the jump, the 100-sample
+151. Its batches are not all honest either: within a few $\sigma$ of the jump,
+where most samples sit on one side and rare ones cross, the 100-sample
 ZoBG interval covers the reference 56%, 4% and 61% of the time at three of the
 nine parameter values (92% to 95% elsewhere). Low coverage from rare large
 terms is not special to the first-order estimator.
@@ -149,17 +149,17 @@ coverage of its own interval at $N = 100$ is 0.58 (range 0.32 to 0.95; at
 $N = 10$ it is as low as 0.08). Exact definition: a batch is 100 rollouts; its
 interval is mean $\pm 1.96\,s/\sqrt{100}$ with $s$ the batch standard deviation;
 it "covers" if the quadrature reference lies inside. Each parameter value has
-100 disjoint batches and 0.58 is the median of the nine coverages (pooled over
-the 900 batches: 0.58). A reviewer rerun with fresh noise and 2070 batches
+100 disjoint batches and 0.58 is the median of the nine coverages (binomial
+resampling of the nine: [0.51, 0.64]; pooled over the 900 batches: 0.58). A reviewer rerun with fresh noise and 2070 batches
 gives a median of 0.57 and a pooled 0.60 [0.58, 0.62]
 (`scripts/review_checks.py`). For comparison the ZoBG's interval covers 0.92
 on the same settings, and the penalty FoBG's 0.94 to 0.96. This is the mechanism of A.2: most rollouts
 agree with each other and are jointly off; rare ones carry the correction. A
 second post hoc check confirms the derived $1/h$ law: with a four times smaller
 step the variance rose by 4.2x [3.6, 5.6] (5.5 to 21.0) and the median
-coverage fell to 0.18 (pooled over 900 batches: 0.29, because one parameter
-value stays at 0.91; this number rests on those 900 batches and was not
-rerun). The two-point law of `DERIVATIONS` (22) alone gives 0.48 and 0.15 for
+coverage fell to 0.18 [0.16, 0.24] (pooled over 900 batches: 0.29 [0.26,
+0.32], because one parameter value stays at 0.91; these numbers rest on those
+900 batches and were not rerun). The two-point law of `DERIVATIONS` (22) alone gives 0.48 and 0.15 for
 the two step sizes. Refining the time step helps the penalty model's gradient and hurts this
 one's.
 
@@ -237,11 +237,15 @@ first thing to try against heavy-tailed first-order gradients.
   $+0.0012$]). At $k = 10^5$ it succeeds on 2 of 20 seeds (Wilson interval 3%
   to 30%) against 20 of 20 (84% to 100%); on the 18 seeds where exactly one of
   the two succeeded it was always ZoBG (exact sign test $p = 8\times10^{-6}$),
-  and FoBG ends 0.313 [0.264, 0.349] higher (H8b, H8c confirmed). The FoBG's
-  tuned step was the smallest of the four on offer, so a reviewer check
-  repeated the cell with steps 3 to 100 times smaller than that
-  (`scripts/review_checks.py`, post hoc): the best of those reached 3 of 20.
-  The failure is not an artefact of the step grid. With the
+  and FoBG ends 0.313 [0.264, 0.349] higher (H8b, H8c confirmed). Five of
+  the 20 starting points already meet the threshold, so FoBG descent did worse
+  than not moving. Its tuned step was the smallest of the four on offer, so a
+  reviewer check repeated the cell with steps 3 to 100 times smaller than that
+  (`scripts/review_checks.py`, post hoc): the smallest was again chosen and
+  reached 3 of 20. On the tuning seeds all eight step sizes (multipliers
+  0.001 to 3) left the mean smoothed cost at 0.27 to 0.36, against 0.010 for
+  the ZoBG; the sweep is still not bracketed from below, and clipped or
+  normalised steps were not tried. With the
   complementarity model it ends slightly higher than ZoBG, $+0.0039$
   [$-0.0002$, $+0.0116$], not a clear difference.
 - *throw*: over all starts FoBG ends with a higher smoothed cost than ZoBG
@@ -265,13 +269,16 @@ same four-value grid, on 5 tuning seeds that are not among the 20 evaluation
 seeds; all estimators share the 20 starting points. 8 of 45 choices fell on an
 edge of the grid, so a wider grid could change individual cells. (On throw
 with $k = 10^5$ the FoBG also sat on the bottom edge; the same check with
-smaller steps gave 7 of 20, as before.) The success criterion was fixed in
+smaller steps gave 7 of 20, as before; 3 of those 20 starts already meet the
+threshold.) The success criterion was fixed in
 `PREDICTIONS.md` before the experiments.
 
 Cost. The comparison is at equal rollouts, not equal compute. A first-order
-rollout also propagates sensitivities: per descent job the FoBG took 2.9 to
-4.9 times the ZoBG's wall-clock with penalty contact and 1.1 to 1.2 times with
-the complementarity model (where mode enumeration dominates). At equal compute
+rollout also propagates sensitivities: timed directly on 2000 rollouts it took
+4.7 to 6.2 times as long as a rollout without them for penalty contact and 1.1
+times for the complementarity model, where mode enumeration dominates (per
+descent job, run four at a time, the FoBG took 2.9 to 4.9 and 1.1 to 1.2 times
+the ZoBG's wall-clock). At equal compute
 the FoBG would get fewer samples, so equal rollouts favours it.
 
 A caution about this experiment. Its first run used a noise seed that was not
@@ -301,7 +308,8 @@ side of a split; the balanced accuracy it gives on the held-out side is 0.63
 to 0.78 for S1. Score and label are computed from the same 10000 rollouts, and
 S1 times the gradient's magnitude is close to the FoBG's RMSE whenever the FoBG
 is unbiased, so S1 is tied to the label by construction. Two checks: scoring
-on batches 1 to 50 and labelling on batches 51 to 100 gives 0.82; scoring one
+on batches 1 to 50 and taking the FoBG error for the label from batches 51 to
+100 (the ZoBG error still from all 100) gives 0.82; scoring one
 batch rather than the median of 100 gives 0.80 [0.69, 0.90] for S1, 0.69 for
 S2 and 0.59 [0.53, 0.65] for S3.
 
@@ -331,17 +339,23 @@ decision rule.
 
 ## B. Provenance of the result files
 
+- Two of 117 ZoBG-anti mean errors on the main grid exceeded 3 standard
+  errors: the zero-variance case described below, and z = 3.05 on push,
+  $k = 10^3$, which I cannot explain beyond chance among several hundred checks.
 - `results/bias_variance.json` (251 settings) was produced by one full run of
   `scripts/exp_bias_variance.py` plus two partial reruns merged by setting id
   (`--only throw`, after the throw task's interpolation tolerance was
   recomputed for the ledge geometry, and `--only dt_compl`, a sweep added
-  later). Each setting's noise is seeded by `[2026, id]`, ids are positions in
-  a list that was only ever appended to, and every stored `gamma` equals the
-  one in the committed `results/landscapes.json`. The reviewer reran 7 settings
-  (two from the throw rerun, one from `dt_compl`, four from the full run) with
-  the committed code and got identical numbers. The file was not regenerated
-  in one run (108 worker-minutes), so for the other 244 settings this rests on
-  the seeding argument.
+  later). Each setting's noise is seeded by `[2026, id]`; the git history of the
+  script shows the `dt_compl` settings were appended after all others, so no
+  id moved; every stored `gamma` equals the one in the committed
+  `results/landscapes.json`; and the reference gradient recomputed from the
+  current code's landscapes equals the stored one in all 251 settings, so no
+  setting comes from an older task definition. The reviewer reran 7 settings
+  in full (two from the throw rerun, one from `dt_compl`, four from the full
+  run) and got identical numbers. The file was not regenerated in one run (108
+  worker-minutes), so for the sampled statistics of the other 244 settings
+  this rests on the seeding argument.
 - `results/descent.json` is from the run after the seed fix; 3 of its 45 jobs
   were rerun and are identical.
 - `results/review_checks.json` holds the reviewer checks quoted above.

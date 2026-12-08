@@ -46,7 +46,8 @@
     0.287188090657127
    ],
    "best_eta_mult": 0.001,
-   "successes_of_20": 3
+   "successes_of_20": 3,
+   "starts_already_successful_of_20": 5
   },
   "throw|100000.0": {
    "eta_mult": [
@@ -62,7 +63,8 @@
     1.263746431555093
    ],
    "best_eta_mult": 0.03,
-   "successes_of_20": 7
+   "successes_of_20": 7,
+   "starts_already_successful_of_20": 3
   }
  },
  "fobg_over_zobg_seconds": {
@@ -75,5 +77,11 @@
   "hop|None": 1.1629424651363505,
   "hop|1000.0": 3.738609776476091,
   "hop|100000.0": 3.360581324282895
+ },
+ "rollout_seconds_with_over_without_gradient": {
+  "push|100000.0": 6.196671367871403,
+  "push|None": 1.1363878870236197,
+  "hop|1000.0": 5.707120923423872,
+  "throw|1000.0": 4.679434916731305
  }
 }
