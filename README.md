@@ -78,7 +78,7 @@ inconclusive, and 3 were refuted or not confirmed. See the Outcome table in
 Not on PyPI. Install from GitHub (core needs numpy only):
 
 ```bash
-pip install "git+https://github.com/rkparikh77/contact-grad"
+pip install contact-grad
 ```
 
 From a clone, to run the tests and regenerate the figures:
