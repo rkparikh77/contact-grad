@@ -4,10 +4,11 @@ docs/figures/descent.png and results/descent_summary.json.
 Run: python scripts/fig_descent.py   (seconds)
 """
 import os
+from math import comb
 
 import numpy as np
 
-from common import COLORS, FIGS, boot_ci, load, mname, save
+from common import COLORS, FIGS, boot_ci, load, mname, save, wilson
 from exp_descent import ESTIMATORS, MODELS
 
 
@@ -36,7 +37,7 @@ def main():
                 f, F = np.array(r["f"]), np.array(r["F"])
                 ok = (f <= thr).astype(float)
                 s = {"final_F_mean": float(F.mean()), "final_F_ci": boot_ci(F), "final_f_mean": float(f.mean()), "final_f_ci": boot_ci(f),
-                     "success_rate": float(ok.mean()), "success_ci": boot_ci(ok), "eta": r["etas"][r["best_eta_index"]],
+                     "success_rate": float(ok.mean()), "success_ci": boot_ci(ok), "success_wilson": wilson(ok.sum(), len(ok)), "eta": r["etas"][r["best_eta_index"]],
                      "eta_index": r["best_eta_index"], "seconds": r["seconds"],
                      "alpha_mean": r["alpha_mean"], "alpha_zero_frac": r["alpha_zero_frac"]}
                 if e != "ZoBG" and "error" not in base:
@@ -44,6 +45,9 @@ def main():
                     s["F_minus_ZoBG_mean"], s["F_minus_ZoBG_ci"] = float(d.mean()), boot_ci(d)
                     ds = ok - (np.array(base["f"]) <= thr)
                     s["success_minus_ZoBG"], s["success_minus_ZoBG_ci"] = float(ds.mean()), boot_ci(ds)
+                    # exact two-sided sign test on the seeds where exactly one of the two succeeded
+                    nd, nw = int((ds != 0).sum()), int((ds > 0).sum())
+                    s["success_vs_ZoBG_sign_test_p"] = min(1.0, 2 * sum(comb(nd, i) for i in range(min(nw, nd - nw) + 1)) / 2**nd)
                 if task == "throw":
                     m = np.array(info["start_hits_face"], bool)
                     s["n_start_hits_face"] = int(m.sum())

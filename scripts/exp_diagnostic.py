@@ -25,8 +25,9 @@ def auroc(score, y):
     pos, neg = score[y], score[~y]
     if len(pos) == 0 or len(neg) == 0:
         return np.nan
-    d = pos[:, None] - neg[None, :]
-    return float(((d > 0) + 0.5 * (d == 0)).mean())
+    _, inv, cnt = np.unique(score, return_inverse=True, return_counts=True)
+    rank = (np.cumsum(cnt) - 0.5 * (cnt - 1))[inv]  # mid-ranks (Mann-Whitney), O(n log n)
+    return float((rank[y].sum() - len(pos) * (len(pos) + 1) / 2) / (len(pos) * len(neg)))
 
 
 def bal_acc(pred, y):
@@ -60,12 +61,14 @@ def main():
     R = [r for r in load("bias_variance.json") if "error" not in r]
     task = np.array([r["task"] for r in R])
     kk = np.array([-1.0 if r["k"] is None else r["k"] for r in R])
-    group = np.array([f"{r['task']}|{r['k']}|{r.get('H')}|{r.get('h')}" for r in R])
+    # hop at H = 1000 in the horizon sweep is the default hop simulator: same group
+    group = np.array([f"{r['task']}|{r['k']}|{None if r.get('H') == 1000 and r['task'] == 'hop' else r.get('H')}|{r.get('h')}" for r in R])
+    n_unique = len({(g, str(r["theta"]), r["sigma"]) for g, r in zip(group, R)})
     y = np.array([r["FoBG"]["N100"]["rmse"] > r["ZoBG"]["N100"]["rmse"] for r in R])
     y2 = np.array([r["FoBG"]["N100"]["rmse"] > 0.5 * abs(r["ref"]) for r in R])
     X = {s: np.array([np.median(r["diag"][s]) for r in R]) for s in SCORES}
     Xb = {s: np.array([r["diag"][s] for r in R]) for s in SCORES}  # per batch (settings, 100)
-    out = {"n_settings": len(R), "n_groups": len(np.unique(group)), "positive_rate": float(y.mean()),
+    out = {"n_settings": len(R), "n_unique_settings": n_unique, "n_groups": len(np.unique(group)), "positive_rate": float(y.mean()),
            "positive_rate_by_task": {t: float(y[task == t].mean()) for t in np.unique(task)},
            "positive_rate_secondary_label": float(y2.mean()), "scores": {}}
     splits = {f"hold out task {t}": (task != t, task == t) for t in np.unique(task)}
@@ -73,6 +76,15 @@ def main():
     for s in SCORES:
         o = {"auroc_all": auroc(X[s], y), "auroc_all_ci": cluster_ci(lambda i: auroc(X[s][i], y[i]), group),
              "auroc_secondary_label": auroc(X[s], y2), "splits": {}}
+        # reviewer additions. (a) the score of ONE batch of 100, not the median of 100 batches:
+        nb = Xb[s].shape[1]
+        pb = lambda i: auroc(Xb[s][i].ravel(), np.repeat(y[i], nb))
+        o["auroc_per_batch"], o["auroc_per_batch_ci"] = pb(np.arange(len(R))), cluster_ci(pb, group, n=500)
+        # (b) score from batches 0-49, FoBG error for the label from batches 50-99, so the
+        # score does not share FoBG rollouts with the label (the ZoBG RMSE still uses all).
+        fo2 = np.array([np.sqrt(np.mean(np.square(r["fo_batch_abs_err_N100"][nb // 2:]))) for r in R])
+        ys = fo2 > np.array([r["ZoBG"]["N100"]["rmse"] for r in R])
+        o["auroc_split_half"] = auroc(np.median(Xb[s][:, : nb // 2], 1), ys)
         for name, (tr, te) in splits.items():
             thr = fit_threshold(X[s][tr], y[tr])
             o["splits"][name] = {
@@ -106,10 +118,11 @@ def main():
             "flagged_among_biased_test": float((comb[te & biased] > 0).mean()) if (te & biased).any() else None}
     save("diagnostic.json", out)
 
-    print(f"{len(R)} settings in {out['n_groups']} (task, model) groups; FoBG worse than ZoBG at N=100 in {100 * y.mean():.0f}%")
+    print(f"{len(R)} settings ({n_unique} distinct) in {out['n_groups']} simulator groups; FoBG worse than ZoBG at N=100 in {100 * y.mean():.0f}%")
     for s in SCORES:
         o = out["scores"][s]
-        print(f"\n{NICE[s]}: AUROC all {o['auroc_all']:.2f} {np.round(o['auroc_all_ci'], 2)}")
+        print(f"\n{NICE[s]}: AUROC all {o['auroc_all']:.2f} {np.round(o['auroc_all_ci'], 2)}; from one batch {o['auroc_per_batch']:.2f} "
+              f"{np.round(o['auroc_per_batch_ci'], 2)}; split half {o['auroc_split_half']:.2f}")
         for name, v in o["splits"].items():
             print(f"   {name}: AUROC {v['auroc_test']:.2f} {np.round(v['auroc_test_ci'], 2)}  bal.acc {v['balanced_acc_test']:.2f} "
                   f"{np.round(v['balanced_acc_test_ci'], 2)}  per-batch bal.acc {v['per_batch_balanced_acc_test']:.2f} (n={v['n_test']}, thr={v['threshold']:.3g})")

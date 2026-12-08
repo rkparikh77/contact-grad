@@ -36,6 +36,16 @@ def boot_ci(x, stat=np.mean, n=2000, seed=0):
     return [float(np.percentile(s, 2.5)), float(np.percentile(s, 97.5))]
 
 
+def wilson(x, n, z=1.96):
+    """Wilson 95% interval for a binomial proportion x / n (does not collapse at 0 or n)."""
+    p, d = x / n, 1 + z * z / n
+    c, w = (p + z * z / (2 * n)) / d, z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return [float(max(c - w, 0)), float(min(c + w, 1))]
+
+
+assert np.allclose(wilson(2, 20), [0.0279, 0.3010], atol=5e-4) and np.allclose(wilson(20, 20), [0.8389, 1.0], atol=5e-4)
+
+
 def save(name, obj):
     os.makedirs(RESULTS, exist_ok=True)
     with open(os.path.join(RESULTS, name), "w") as f:

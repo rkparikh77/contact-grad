@@ -42,7 +42,7 @@ def settings():
         for H in (250, 500, 1000, 2000):
             for th in (0.3, 0.5, 0.7):
                 S.append(dict(sweep="horizon", task="hop", k=k, theta=th, sigma=SIGMA, H=H))
-    for th in GRID:  # post-hoc check of the h k / m law: same k, four times smaller step
+    for th in GRID:  # post-hoc check that the step size matters at fixed k: four times smaller step
         S.append(dict(sweep="dt", task="push", k=1e4, theta=th, sigma=SIGMA, H=2000, h=5e-4))
     for th in GRID:  # post-hoc check of DERIVATIONS 4.6: complementarity FoBG variance should grow as h shrinks
         S.append(dict(sweep="dt_compl", task="push", k=None, theta=th, sigma=SIGMA, H=2000, h=5e-4))

@@ -1,53 +1,68 @@
-# contact-grad: when can you trust a gradient through contact?
+# contact-grad: first-order and zeroth-order gradients through contact, on 2-D toys
 
 A small differentiable 2-D contact simulator written from scratch (numpy only,
-hand-derived Jacobians), with two contact models, and a study that measures
-when the first-order gradient through contact helps optimisation and when it
-misleads. It tests the claims of Suh, Simchowitz, Zhang and Tedrake, "Do
-Differentiable Simulators Give Better Policy Gradients?" (ICML 2022) on three
-toy tasks.
+hand-derived Jacobians) with two contact models, and a small, careful study
+that tests claims of Suh, Simchowitz, Zhang and Tedrake, "Do Differentiable
+Simulators Give Better Policy Gradients?" (ICML 2022) on three toy tasks and
+reports where it agrees and where it does not.
 
-**Simulation only. 2-D point masses. This says nothing about any production simulator.**
+**Simulation only. 2-D point masses, one or two parameters per task. This says nothing about any production simulator.**
 
 ## What it found
 
 Numbers are from the committed scripts below; variances are per sample, medians
-over 9 parameter values, intervals are 95%. The full write-up with every
-interval is in [`docs/NOTE.md`](https://github.com/rkparikh77/contact-grad/blob/main/docs/NOTE.md).
+over 9 parameter values, intervals are 95%. The write-up is
+[`docs/NOTE.md`](https://github.com/rkparikh77/contact-grad/blob/main/docs/NOTE.md),
+with full tables in [`docs/APPENDIX.md`](https://github.com/rkparikh77/contact-grad/blob/main/docs/APPENDIX.md).
 
-| variance of one gradient sample (push task) | k=1e2 | k=1e3 | k=1e4 | k=1e5 | complementarity |
+| push task, time step 0.002 s | k=1e2 | k=1e3 | k=1e4 | k=1e5 | complementarity |
 |---|---|---|---|---|---|
-| first-order | 0.049 | 0.071 | 0.69 | 310000 | 5.5 |
-| zeroth-order | 1.11 | 0.92 | 0.93 | 1.01 | 0.85 |
+| variance of one first-order sample | 0.049 | 0.071 | 0.69 | about 3e5 | 5.5 |
+| variance of one zeroth-order sample | 1.11 | 0.92 | 0.93 | 1.01 | 0.85 |
+| time steps per contact half-period | 157 | 50 | 16 | 5 | |
+
+The k=1e5 column is a stable but under-resolved contact, and its nine
+per-parameter variances span 1e2 to 1e12: read it as an order of magnitude.
 
 - **Agrees with Suh et al.** Across a jump in the cost the first-order gradient
-  is biased by exactly the jump times the noise density (measured 12.53,
-  predicted 12.53, true gradient -15.3), and no number of samples fixes it.
-  First-order variance grows with contact stiffness and with horizon (0.0018 to
-  219 on the hopper with the complementarity model, from 250 to 2000 steps)
-  while zeroth-order variance barely moves. With soft contact the first-order gradient is 23 times lower in
-  variance.
-- **Adds: the governing number is `h k / m`.** The exact derivative of a
-  penalty-contact rollout through one impact is off by up to `(h k / m) * tau`,
-  far more than the trajectory error. A four times smaller step at fixed k cut
-  first-order variance by 8.5x [3.1, 18.1].
-- **Adds: the complementarity model has its own problem.** It removes the
-  stiffness blow-up (5.5 against 310000), but its time step hides the moment of
+  is biased by the jump times the noise density (measured 12.525 with standard
+  error 0.022, predicted 12.531, reference gradient -15.3), and no number of
+  samples fixes it (their Example 3.3 is the unit-step case). First-order
+  variance grows with contact stiffness (their Figure 5) and with horizon
+  (0.0018 to 219 on the hopper, 250 to 2000 steps; their Figure 6 shows the
+  trend on a double pendulum) while zeroth-order variance barely moves. With
+  soft contact the first-order gradient is 23 times lower in variance.
+- **Derived here, not new: a bound for one penalty impact.** The exact
+  derivative of a penalty-contact rollout through one bounce is off by up to
+  `h w^2 tau = (h w)(w tau)`, with `w^2 = k/m` and `tau` the time since impact.
+  `h k / m` alone is a rate (1/s), not a dimensionless error. That such
+  gradients degrade with stiffness and step size is known (Suh et al. Section
+  3.3; Paulus et al. 2025); `h w < 2` is the standard stability limit. A four
+  times smaller step at fixed k cut first-order variance by 8.5x [3.1, 18.1]
+  (post hoc, one task).
+- **The complementarity model.** In these tasks it avoids the stiff-contact
+  variance (5.5 against about 3e5), but its time step hides the moment of
   impact: most rollouts report the same slightly wrong gradient and rare ones
-  carry the correction. A 100-sample batch's own 95% interval covered the truth
-  58% of the time on the push task, and 18% with a four times smaller step.
-- **Optimisation.** At 16 rollouts per step, first-order descent solved the
-  stiff push task on 2 of 20 seeds (zeroth-order: 20 of 20), and on the soft
-  push task it was among the fastest to converge and ended level. On the throw task it ended
-  with a higher cost on average, but success rates differed by only 10 to 20
-  points with intervals of about 20, so that comparison is not resolved. The
-  interpolated estimator put zero weight on the first-order term in 38% to 95%
-  of steps: at this budget it was mostly the zeroth-order estimator on half the
-  samples.
+  carry the correction. On the push task the interval of a 100-rollout batch
+  (batch mean plus or minus 1.96 standard errors) contained the reference
+  gradient in 58% of batches (median over 9 parameter values; 0.60 [0.58,
+  0.62] pooled in a rerun with 2070 batches; zeroth-order: 92%), and in 18%
+  with a four times smaller step. Errors of this kind in time-stepping schemes
+  are known in general (Stewart and Anitescu 2010); two cases are worked out
+  in closed form here.
+- **Optimisation.** At 16 rollouts per step, plain first-order descent reached
+  the pre-declared success threshold on the stiff push task on 2 of 20 seeds
+  (interval 3% to 30%; zeroth-order: 20 of 20, 84% to 100%), and on 3 of 20
+  with steps up to 100 times smaller. On the soft push task the two ended
+  level. Throw and hop are unresolved: differences of 10 to 20 points with
+  intervals of about 20. The interpolated estimator, with my tolerance rule
+  and 8 + 8 rollouts, put zero weight on the first-order term in 38% to 95% of
+  steps.
 - **A prediction of mine that failed.** I expected a batch's empirical variance
-  to be a poor warning sign. It was the best single one (AUROC 0.82 [0.71,
-  0.92] over 251 settings), though it missed half of the strictly biased cases,
-  which a free paired comparison with the zeroth-order estimate caught.
+  to be a poor warning sign. It ranked settings best (AUROC 0.82 [0.70, 0.92]
+  over 251 settings, base rate 56%; 0.80 from a single batch), though it shares
+  rollouts with the label and missed half of the strictly biased cases. A
+  threshold fitted on other tasks gave balanced accuracy of only 0.63 to 0.78.
 
 Of 13 pre-registered hypothesis parts, 7 were confirmed, 3 were mixed or
 inconclusive, and 3 were refuted or not confirmed. See the Outcome table in
@@ -57,12 +72,14 @@ inconclusive, and 3 were refuted or not confirmed. See the Outcome table in
 
 ## Install
 
+Not on PyPI. Install from GitHub (core needs numpy only):
+
 ```bash
-pip install contact-grad            # core: numpy only
-pip install "contact-grad[plots]"   # plus matplotlib, to regenerate the figures
+pip install "git+https://github.com/rkparikh77/contact-grad"
 ```
 
-From a clone: `pip install -e ".[test,plots]"` then `pytest -q`.
+From a clone, to run the tests and regenerate the figures:
+`pip install -e ".[test,plots]"` then `pytest -q`.
 
 ## A real example
 
@@ -156,6 +173,7 @@ python scripts/exp_descent.py         # experiment 3 (4 cores)   -> results/desc
 python scripts/fig_descent.py         #                          -> descent.png
 python scripts/exp_diagnostic.py      # experiment 4             -> results/diagnostic.json, diagnostic.png
 python scripts/derivation_checks.py   # numbers quoted in docs/DERIVATIONS.md
+python scripts/review_checks.py       # reviewer checks (1 core)   -> results/review_checks.json
 python examples/quickstart.py
 ```
 
@@ -165,8 +183,10 @@ worker-minutes (5 minutes on 4 processes). The
 committed `results/bias_variance.json` was produced by one full run plus two
 merged partial runs (`--only throw` after the throw task's interpolation
 tolerance was recomputed for the ledge geometry, and `--only dt_compl` for a
-sweep added later); a fresh full run does all of it in one go with the same
-seeds.
+sweep added later). Each setting is seeded by its position in the list, so a
+fresh full run should give the same file; a reviewer reran 7 of the 251
+settings and 3 of the 45 descent jobs and got identical numbers, but the whole
+file was not regenerated in one run (details in `docs/APPENDIX.md`, section B).
 
 ## Limitations
 
@@ -174,9 +194,12 @@ seeds.
   normals. Three hand-built tasks with one or two parameters each.
 - The complementarity model is inelastic and is solved by enumeration, which
   only scales to a handful of contacts.
-- The penalty model uses explicit integration at a fixed step of 0.002 s. Much
-  of the first-order variance found here depends on `h k / m`; an implicit or
-  finer integrator would move the numbers.
+- The penalty model uses semi-implicit Euler at a fixed step of 0.002 s. At
+  k = 1e5 the contact is resolved by about 5 steps per half-period, so the
+  largest variances are those of an under-resolved contact; an implicit,
+  adaptive or finer integrator would move the numbers.
+- Descent is plain gradient descent with a fixed step: no clipping, momentum
+  or normalisation.
 - Bias and variance are measured on scalar slices of each task, because that is
   where an exact reference is cheap.
 - Open-loop parameters only; no feedback policies, no learned models.
@@ -198,6 +221,8 @@ Links I opened while building this:
 - Metz, Freeman, Schoenholz, Kachman, [Gradients are Not All You Need](https://arxiv.org/abs/2111.05803). Chaos and exploding gradient variance.
 - [A Tutorial on Complementarity-Based Contact Models for Robotics](https://arxiv.org/abs/2611.26600) (2026). The time-stepping formulations used here follow its description.
 - [MuJoCo documentation, Computation chapter](https://mujoco.readthedocs.io/en/stable/computation/index.html). Soft convex contact.
+- Paulus, Geist, Schumacher, Musil, Rappenecker, Martius, [Differentiable Simulation of Hard Contacts with Soft Gradients for Learning and Control](https://arxiv.org/abs/2506.14186). Shows that gradients through penalty contact under semi-implicit Euler oscillate and degrade with stiffness, contact velocity and step size, and fixes it with adaptive integration. The one-bounce bound in this project is a closed-form version of that observation.
+- Stewart, Anitescu, [Optimal control of systems with discontinuous differential equations](https://www.osti.gov/biblio/972578) (Numerische Mathematik, 2010; abstract only). Gradients of time-stepping schemes for discontinuous dynamics need not converge as the step shrinks.
 
 Search record (2026-12-07): `gh search repos` for "differentiable simulator",
 "differentiable contact", "differentiable simulator contact gradient",

@@ -46,8 +46,10 @@ $\delta = 0$ when the bodies approach, so the force, and therefore the discrete
 step map, would jump at touchdown by $h c' |\dot\delta| / m$. Form (2) vanishes
 at $\delta = 0$, so the step map is continuous and locally Lipschitz. That keeps
 "continuous but stiff" separate from "strictly discontinuous" in the
-experiments. (Suh et al. name Hunt and Crossley for spring-like contact; I have
-not opened that paper and derive what I need below.)
+experiments. A force of the form $k\delta^n(1 + c\dot\delta)$ is usually
+attributed to Hunt and Crossley (1975), whom Suh et al. name for spring-like
+contact. That paper is background I did not consult; everything used here is
+derived below.
 
 ### 2.2 Discrete update (semi-implicit Euler)
 
@@ -61,6 +63,15 @@ $$\begin{pmatrix}\delta^+\\ \dot\delta^+\end{pmatrix} = \underbrace{\begin{pmatr
 with $\det M_c = 1$ and $\mathrm{tr}\,M_c = 2 - h^2\omega^2$. Its eigenvalues lie
 on the unit circle iff $|\mathrm{tr}| < 2$, that is $h\omega < 2$. The
 constructor rejects $h\sqrt{k/m_{\min}} \ge 2$.
+
+This is the standard limit, not a result of this project. Eliminating
+$\dot\delta$ from (4) gives $\delta_{j+1} - 2\delta_j + \delta_{j-1} = -h^2\omega^2\delta_j$,
+the Stormer-Verlet (leapfrog) recurrence, whose stability condition for
+oscillatory motion is $h < 2/\omega$ (stated, for example, on the Wikipedia
+page "Leapfrog integration"). The dimensionless number is $h\omega$; the
+contact half-period $\pi/\omega$ is resolved by $\pi/(h\omega)$ steps: 157, 50,
+16 and 5 steps for $k = 10^2 \dots 10^5$ at $h = 0.002$ s, $m = 1$ kg. At
+$k = 10^5$ the integrator is stable but the contact is badly under-resolved.
 
 ### 2.3 Restitution of the penalty model
 
@@ -145,9 +156,9 @@ jumps on:
 
 ### 3.1 Conditions
 
-Impulses $\lambda$ over one step, inelastic, gap-stabilised (the scheme of
-Stewart-Trinkle / Anitescu-Hart type as described in the tutorial of Beker et
-al.; I opened the tutorial, not those originals):
+Impulses $\lambda$ over one step, inelastic, gap-stabilised (a scheme of the
+Stewart-Trinkle / Anitescu-Hart type as the tutorial of Beker et al. describes
+them; the originals are background I did not consult):
 
 $$v^+ = v_f + M^{-1} J^\top \lambda, \qquad v_f = v + h M^{-1} F(q, v, u), \qquad q^+ = q + h v^+, \tag{7}$$
 
@@ -184,7 +195,9 @@ $$\lambda = L_m s, \qquad L_m = -A_m^{-1} P_m. \tag{10}$$
 
 The code enumerates all modes ($4^K$ for $K$ frictional contacts; $K \le 3$
 here), keeps those with invertible $A_m$, and takes the first valid one. A
-sample with no valid mode is an error.
+sample with no valid mode is an error. I do not prove that the valid mode is
+unique for several coupled frictional contacts; the tests check that a valid
+mode exists on every sample tried and that tied modes give the same state.
 
 Single ball on the ground ($W = I/m$), in closed form:
 
@@ -233,9 +246,12 @@ normal impulse over the two steps: $m(-y/h - v_f) + m(y/h + gh) = m(gh - v_f)$,
 independent of $y$, as it must be.
 
 Energy. In free flight, $E = \tfrac12 m v^2 + m g y$ changes per step by
-$\tfrac12 m (v^+ - v)(v^+ + v) + m g h v^+ = -\tfrac12 m g^2 h^2 < 0$, and the
-contact impulses only remove kinetic energy, so the ball's energy never
-increases.
+$\tfrac12 m (v^+ - v)(v^+ + v) + m g h v^+ = -\tfrac12 m g^2 h^2 < 0$. In a
+step with a normal impulse, $v^+ = -y/h \in [v - gh, 0]$ (the gap is linear, so
+$y \ge 0$ always), and $\Delta E/m = \tfrac12 (v^{+2} - v^2) + g h v^+$ is convex
+in $v^+$ with value $-\tfrac12 g^2h^2$ at $v^+ = v - gh$ and $-\tfrac12 v^2$ at
+$v^+ = 0$, so it is $\le 0$ on the whole interval. Friction opposes the
+tangential velocity. So the ball's energy never increases.
 
 ## 4. Gradients along a trajectory, against continuous time
 
@@ -291,7 +307,7 @@ $\delta v^+ = 2g/v_b$. The penalty model with $c = 0$ tends to (16) with error
 $\propto 1/\sqrt{k}$ (the finite contact time $\pi/\omega$), **if** the slope is
 measured as a secant over many touchdown phases.
 
-### 4.4 Pathwise derivative through a penalty impact: a phase error of size $h k / m$
+### 4.4 Pathwise derivative through a penalty impact: a phase error bounded by $h\omega^2\tau$
 
 The pointwise derivative of the discrete penalty map is not (16). In contact
 (no damping) the state follows (4), so over the $n$ contact steps of a given
@@ -309,33 +325,69 @@ $\varepsilon$ depends on where inside a time step touchdown happened. Then
 
 $$\big|[M_c^n]_{21}\big| = h\omega^2\,\frac{|\sin\varepsilon|}{\sin\varphi} \le h\omega^2 = \frac{h k}{m} . \tag{17}$$
 
+Units: this entry maps a position perturbation to a velocity perturbation, so
+$hk/m = h\omega^2$ is a rate (1/s), not a dimensionless number. It is also
+exactly the size of the one-step Jacobian entry $\partial v^+/\partial q$ of
+section 2.6. What (17) adds is that the product over the whole contact phase
+does not grow beyond that one-step size. (With gravity acting during contact
+the half oscillation is longer in phase by $2\arctan(g/(\omega v_b))$, which is how the
+penalty model produces the $2g/v_b$ of (16); the deviation from it is still
+bounded by about $h\omega^2$.)
+
 In continuous time this entry is exactly zero for a half oscillation; the true
 position-to-velocity coupling, $2g/v_b$ in (16), comes from the event time, and
 the discrete map only recovers it on average over the phase. A velocity error of
-up to $hk/m$ per unit of entry perturbation, carried for a time $\tau$ after the
-impact, gives
+up to $h\omega^2$ per unit of entry perturbation, carried for a time $\tau$ after
+the impact, gives the dimensionless error
 
-$$\Big|\frac{\partial y(T)}{\partial y_0}\Big|_{\text{pathwise}} - \text{secant slope}\Big| \ \lesssim\ \frac{h k}{m}\,\tau . \tag{18}$$
+$$\Big|\frac{\partial y(T)}{\partial y_0}\Big|_{\text{pathwise}} - \text{secant slope}\Big| \ \lesssim\ h\omega^2\tau = \frac{h k}{m}\,\tau = (h\omega)\,(\omega\tau) . \tag{18}$$
+
+In words: the number of steps spent in contact is an integer, so the contact
+duration is quantised to one step $h$; the exit velocity's sensitivity to the
+entry position changes at rate $\omega^2$ per unit of contact duration; and the
+resulting velocity error is integrated over the remaining time $\tau$. The
+dimensionless group is the stability number $h\omega$ times $\omega\tau$, the
+contact-oscillation phase that fits in the time left after the impact.
 
 Consequences:
 
-- The error is governed by $hk/m$, not by $h\omega$. Stability needs
-  $h < 2\sqrt{m/k}$; accurate pathwise derivatives need $h \ll m/(k\tau)$,
-  which is far stricter. At $h = 0.002$ s, $m = 1$ kg: $hk/m = 0.2, 2, 20, 200$
-  for $k = 10^2 \dots 10^5$.
+- For this one-impact derivative the error follows $h\omega^2\tau$, not the
+  stability number $h\omega$ alone (the table below has rows with larger
+  $h\omega$ and smaller error). Stability needs $h\omega < 2$; an accurate
+  pathwise derivative needs $h\omega \ll 1/(\omega\tau)$, which is stricter by the
+  factor $\omega\tau$. At $h = 0.002$ s, $m = 1$ kg:
+  $hk/m = 0.2, 2, 20, 200\ \mathrm{s}^{-1}$ for $k = 10^2 \dots 10^5$.
 - The map is continuous, so the average of the derivative over the phase is the
   secant slope: the FoBG is unbiased in expectation. But the error is
   concentrated on a few phases (measured: at $hk/m = 200$ the derivative ranges
   from $-24.7$ to $+2.3$ around a secant slope of $-0.22$), which is the
   structure Suh et al. call empirical bias.
-- Each further impact multiplies sensitivities again, so one expects the
-  per-sample variance of the FoBG to grow roughly like $(hk/m)^2$ per impact
-  (measured in the note, section 3.4).
+- I do **not** have a law for the FoBG variance on the tasks. Squaring (18)
+  suggests a variance of order $(h\omega^2\tau)^2$ after one impact, but on the
+  push task the measured variance rises by factors 1.4, 10 and $4.5\times10^5$
+  per decade of $k$, which is no power law, and the one time-step check
+  (a 4 times smaller $h$ at $k = 10^4$ cut the variance 8.5 times, interval
+  3.1 to 18.1) cannot tell $h\omega^2$ from $h^2\omega^2$.
+
+**Is this new? No.** That gradients through penalty contact degrade with
+stiffness and step size is known. Suh et al. define a discrete system as stiff
+when its one-step map has a large gradient, note that a stiff spring makes it
+so (their footnotes 1 and 2), and say that lowering the time step alleviates
+the variance at more computation (Section 3.3; their Figure 5 varies $k$ at a
+fixed step until the semi-implicit integrator goes unstable). Paulus et al.
+(arXiv:2506.14186, Section 3) show a point mass bouncing on a penalty contact
+under semi-implicit Euler whose loss and gradient oscillate with the initial
+height, report that the error grows with stiffness, contact velocity and step
+size, and fix it with adaptive integration; they give no closed form. Hu et
+al.'s time-of-impact correction addresses the analogous error for impulse
+contact (as described by Paulus et al.; I did not open Hu et al.). What is
+derived here, and checked by tests, is only the closed-form bound (17)-(18)
+for one undamped bounce.
 
 Bound (18) is measured to hold, and to be tight within a factor of about 4, for
-$hk/m$ from 0.25 to 200 (`scripts/derivation_checks.py`; $\tau = 0.131$ s):
+$hk/m$ from 0.25 to 200 s$^{-1}$ (`scripts/derivation_checks.py`; $\tau = 0.131$ s):
 
-| $k$ | $h$ | $hk/m$ | $h\omega$ | secant slope | pathwise min | pathwise max | max error | bound |
+| $k$ | $h$ | $hk/m$ (1/s) | $h\omega$ | secant slope | pathwise min | pathwise max | max error | bound |
 |---|---|---|---|---|---|---|---|---|
 | $10^4$ | $2.5\times10^{-5}$ | 0.25 | 0.003 | $-0.380$ | $-0.398$ | $-0.372$ | 0.018 | 0.033 |
 | $10^4$ | $10^{-4}$ | 1 | 0.010 | $-0.380$ | $-0.425$ | $-0.320$ | 0.060 | 0.131 |
@@ -370,7 +422,8 @@ $$\frac{\partial x_T}{\partial y_0} = \begin{cases}\mu & \text{with probability 
 The mean equals (19), so the FoBG is unbiased, but for $v_x \ll \mu v_n$ nearly
 every sample reports zero. A batch of $N$ reports exactly zero with zero
 empirical variance with probability $(1 - \beta)^N$. This is
-$(\beta, \Delta, 0)$-empirical bias in the sense of Suh et al. Definition 3.4,
+$(\beta, \Delta, 0)$-empirical bias in the sense of Suh et al. Definition 3.4
+(event: the derivative is 0, probability $1 - \beta$, $\Delta = v_x/v_n$, spread $S = 0$),
 produced by the time discretisation of an inelastic impact, in a model with no
 stiffness parameter at all.
 
@@ -406,13 +459,20 @@ $$\beta = \frac{\mu\,m_o\,g\,h}{m_p\,v_p}$$
   $\partial v_p^+/\partial\phi = 1/h$ and the common velocity after the next
   step changes by $\frac{m_p}{m_p + m_o}\frac{1}{h}$ per unit gap.
 
-The map is continuous, so the average derivative over the phase is the
-continuous-time value 0, which fixes the rare-case value:
+Directly: after the next step the pair moves with a common velocity
+$v_c \approx m_p v_p/(m_p + m_o)$ and friction stops it with deceleration
+$a = \mu m_o g/(m_p + m_o)$, so the travel changes by $v_c/a$ per unit of $v_c$,
+and $\partial(\text{travel})/\partial\phi \approx \frac{m_p}{(m_p + m_o)h}\cdot\frac{m_p v_p}{\mu m_o g} = \frac{m_p}{m_p + m_o}\cdot\frac{1}{\beta}$
+(76.5 for the numbers below). The same value follows, to leading order in
+$\beta$, from continuity: the average derivative over the phase must be the
+continuous-time value 0, which gives
 
 $$\frac{\partial(\text{travel})}{\partial g_0} = \begin{cases} -\dfrac{m_p}{m_p + m_o} & \text{w.p. } 1 - \beta\\[6pt] +\dfrac{1 - \beta}{\beta}\dfrac{m_p}{m_p + m_o} & \text{w.p. } \beta\end{cases}, \qquad \mathrm{Var} = \Big(\frac{m_p}{m_p + m_o}\Big)^2\frac{1 - \beta}{\beta} \propto \frac{1}{h}. \tag{22}$$
 
 With $m_p = m_o$, $\mu = 0.5$, $v_p = 1.5$ m/s, $h = 0.002$ s:
-$\beta = 0.0065$, values $-0.5$ and $+76$, variance 38. So:
+$\beta = 0.0065$, values $-0.5$ and $+76$, variance 38. (Consistent with Suh et
+al. Lemma 3.5, $\mathrm{Var} \ge (1 - \beta)^2\Delta^2/\beta$ with
+$\Delta = m_p/(m_p + m_o)$ and zero mean: 37.7.) So:
 
 - almost every rollout reports $-0.5$ where the answer is $0$, with no spread
   at all: a batch of $N$ misses the rare case with probability
@@ -421,9 +481,13 @@ $\beta = 0.0065$, values $-0.5$ and $+76$, variance 38. So:
   variance grows like $1/h$. This is the opposite of the penalty model, whose
   phase error (18) shrinks with $h$.
 
-The tutorial of Beker et al. cites Stewart and Anitescu (2010) for sensitivity
-errors of time-discretised discontinuous dynamics that do not vanish with the
-time step; (20) and (22) are two concrete instances in this model.
+Stewart and Anitescu (2010) study exactly this kind of failure: according to
+its abstract (the only part I read, on the OSTI record) differentiating a
+time-stepping simulation of a system with a discontinuous right-hand side can
+give gradient errors that do not vanish with the step size, and smoothing
+recovers the gradient when the step shrinks faster than the smoothing
+parameter. (20) and (22) are two concrete instances in this model, so they are
+examples of a known phenomenon, worked out in closed form for these two cases.
 
 ## 5. Gradient estimators
 
@@ -452,6 +516,14 @@ $$F'(\theta) = \mathbb{E}[f'(\theta + w)] + \sum_j J_j\,p_\sigma(\theta_j - \the
 At a jump ($\theta = \theta_j$) the bias is $-J_j/(\sqrt{2\pi}\sigma)$: it
 grows as the smoothing shrinks and no number of samples removes it.
 
+Independent check: for a pure step $f = J\,\mathbb{1}[t > \theta_j]$,
+$F(\theta) = J\,\Phi((\theta - \theta_j)/\sigma)$, so
+$F' = J\,p_\sigma(\theta - \theta_j)$ while $\hat g_1 \equiv 0$: bias
+$-J\,p_\sigma$, and (21) is this plus linearity. Suh et al. state the bias
+qualitatively (FoBG unbiased under Lipschitz dynamics, Lemma 3.2; biased for
+the Heaviside, Example 3.3, which is the case $J = 1$). Identity (21) is
+elementary and is not claimed as new.
+
 ### 5.3 The ramp (soft Heaviside)
 
 $f(t) = \mathrm{clip}(t/\nu + \tfrac12, 0, 1)$. $f' = 1/\nu$ on $|t| < \nu/2$,
@@ -460,8 +532,11 @@ else 0. With $\beta = P(|\theta + w| < \nu/2) = \Phi\big(\tfrac{\nu/2 - \theta}{
 $$F'(\theta) = \frac{\beta}{\nu}, \qquad \mathrm{Var}[\hat g_1] = \frac{\beta(1 - \beta)}{\nu^2} \approx \frac{p_\sigma(\theta)}{\nu}\ (\nu \to 0), \qquad P(\text{all } N \text{ samples are } 0) = (1 - \beta)^N .$$
 
 At $\nu = 0$ (Heaviside): $\hat g_1 \equiv 0$ and $F' = p_\sigma(\theta)$.
-(The relaxation printed in the paper's Example 3.6 is not continuous as
-typeset, so I use this ramp and derive its moments here.)
+(The paper's Example 3.6 prints the relaxation as $2t/\nu$ on
+$|t| \le \nu/2$ and the Heaviside outside, which equals $-1$ at $t = -\nu/2$
+where the Heaviside is 0, so I use this ramp instead and derive its moments
+here. It is a different function from theirs, with the same qualitative
+behaviour.)
 
 ### 5.4 Interpolation (AoBG), after Suh et al. Section 4
 
@@ -488,13 +563,14 @@ which needs a user-chosen range.
 | 3.4 energy; momentum; friction | `test_complementarity_energy_never_increases`, `test_penalty_elastic_bounce_conserves_energy_to_first_order`, `test_collision_conserves_momentum_both_models`, `test_sliding_stops_after_v2_over_2mug`, `test_static_friction_holds_below_mu_m_g` |
 | (15) inelastic impact gradient | `test_inelastic_impact_gradient_matches_saltation` |
 | (16) elastic bounce, secant slope | `test_stiff_elastic_bounce_secant_slope_tends_to_saltation` |
-| (17), (18) phase error $hk/m$ | `test_contact_rotation_residual_is_bounded_by_h_omega_squared`, `test_pathwise_derivative_through_penalty_bounce_has_phase_error_h_k_over_m`, `test_pathwise_derivative_is_accurate_only_when_h_k_over_m_is_small` |
+| (17), (18) phase error $h\omega^2\tau$ | `test_contact_rotation_residual_is_bounded_by_h_omega_squared`, `test_pathwise_derivative_through_penalty_bounce_has_phase_error_h_k_over_m`, `test_pathwise_derivative_is_accurate_only_when_h_k_over_m_is_small` |
 | (20) sticking impact: 0 or $\mu$ | `test_sticking_impact_gradient_is_zero_or_mu_and_right_only_on_average` |
 | (22) impact onto a frictional body: $-1/2$ or $+(1-\beta)/(2\beta)$ | `test_impact_onto_a_frictional_body_hides_the_contact_time_in_rare_samples` |
 | 5.1 unbiased zeroth order, reference | `test_all_estimators_agree_on_a_smooth_function`, `test_reference_quadrature_matches_closed_form_across_a_jump`, `test_reference_agrees_with_antithetic_zobg_on_a_contact_task` |
 | 5.3 ramp moments | `test_heaviside_fobg_is_zero_and_zobg_matches_the_gaussian_density`, `test_ramp_fobg_mean_and_variance_match_closed_form`, `test_ramp_variance_grows_like_one_over_nu` |
 | 5.4 interpolation weight | `test_alpha_rule_cases` |
-| (21) FoBG bias across a jump | measured in `scripts/exp_bias_variance.py`, figure `docs/figures/bias_jump.png` |
+| (21) FoBG bias across a jump | `test_fobg_bias_across_jumps_is_minus_jump_times_density`; also measured on the throw task, figure `docs/figures/bias_jump.png` |
+| (11), (3) and their derivatives, against scalar re-implementations that do not use `sim.py` | `test_complementarity_ball_matches_an_independent_scalar_implementation`, `test_penalty_bounce_matches_an_independent_scalar_implementation` |
 
 ## Sources opened
 
@@ -503,8 +579,12 @@ which needs a user-chosen range.
 - L. Metz, C. D. Freeman, S. S. Schoenholz, T. Kachman, "Gradients are Not All You Need", arXiv:2111.05803 (first six pages).
 - O. Beker, A. R. Geist, M. Posa, M. Toussaint, J. Carpentier, G. Martius, "A Tutorial on Complementarity-Based Contact Models for Robotics", arXiv:2611.26600 (introduction, transcription overview and related-work passages; not every section).
 - MuJoCo documentation, "Computation" chapter, https://mujoco.readthedocs.io/en/stable/computation/index.html.
+- A. Paulus, A. R. Geist, P. Schumacher, V. Musil, S. Rappenecker, G. Martius, "Differentiable Simulation of Hard Contacts with Soft Gradients for Learning and Control", arXiv:2506.14186 (Sections 1 and 3).
+- D. E. Stewart, M. Anitescu, "Optimal control of systems with discontinuous differential equations", Numerische Mathematik 114(4), 2010, doi:10.1007/s00211-009-0262-2 (abstract only, at https://www.osti.gov/biblio/972578).
+- Wikipedia, "Leapfrog integration", https://en.wikipedia.org/wiki/Leapfrog_integration (the stability limit $\Delta t < 2/\omega$).
 
-Not opened (paywalled or blocked); named here only as the tutorial and Suh et
-al. describe them: Stewart and Trinkle 1996; Anitescu 2006; Anitescu and Hart
-2004; Stewart and Anitescu 2010; Hunt and Crossley 1975; Hu et al. 2020
-(DiffTaichi, abstract page only).
+Background, not consulted. These are named only as Suh et al., the tutorial
+or Paulus et al. describe them, and nothing here relies on their content:
+Stewart and Trinkle (time-stepping complementarity schemes); Anitescu, and
+Anitescu and Hart (convex relaxation, constraint stabilisation); Hunt and
+Crossley 1975 (nonlinear spring-damper contact); Hu et al. 2020 (DiffTaichi).

@@ -239,3 +239,38 @@ not pass through at `k = 1e2` (the cost along the slice keeps its jump). So
 leaving `k = 1e2` out of throw was not necessary; it is simply not covered.
 The reason given for hop still holds (static sag 0.196 m, a median of 1
 contact-mode change per rollout).
+
+## Reviewer corrections (2026-12-07, independent review after the Outcome)
+
+Nothing above was edited. An independent review changed how some outcomes
+should be read; the note, appendix and README were revised accordingly.
+
+- **"h k / m governs the variance" is withdrawn as a law.** `h k / m` has units
+  of 1/s. What is derived and tested is a bound for one undamped bounce,
+  `h w^2 tau = (h w)(w tau)` with `w^2 = k/m`. The time-step check above shows
+  only that a smaller step helps at fixed `k`, which Suh et al. already say
+  (Section 3.3); it cannot separate `h w^2` from `h^2 w^2`, and across `k` the
+  variance follows no power law. The effect is known (Paulus et al.,
+  arXiv:2506.14186); it is not a new result.
+- **k = 1e5 at h = 0.002 s** resolves the contact half-period with 5 steps.
+  The variances quoted for it (3.1e5, 1.8e13) are medians of heavy-tailed
+  values that span up to ten orders of magnitude across parameter values.
+- **H2.** The ZoBG is unbiased in expectation, but on the flat side of throw
+  its own 100-sample interval covers the reference only 4% to 61% of the time
+  at three of nine parameter values.
+- **H5 coverage.** 0.58 is the median over 9 parameter values of the fraction
+  of 100 batches whose interval (mean +/- 1.96 s / sqrt(100)) contains the
+  quadrature reference. A rerun with fresh noise and 2070 batches gave a median
+  of 0.57 and a pooled 0.60 [0.58, 0.62]. The 0.18 at the smaller step rests on
+  900 batches (pooled: 0.29).
+- **H8c.** FoBG's tuned step on push, k = 1e5, was the smallest on the grid.
+  With steps up to 100 times smaller it succeeded on 3 of 20 seeds. Wilson
+  intervals: 2/20 is 3% to 30%, 20/20 is 84% to 100%.
+- **H10.** The 27 groups were 24 distinct simulators (hop at 1000 steps was
+  counted twice); intervals are now 0.82 [0.70, 0.92] for S1, and S2 minus S1,
+  S3 minus S1 are -0.13 [-0.26, +0.01] and -0.12 [-0.29, +0.05]. The AUROCs
+  use each score's median over 100 batches and involve no fitting, so "held
+  out" applies only to the balanced accuracy (0.63 to 0.78 for S1). From a
+  single batch: S1 0.80, S2 0.69, S3 0.59. Score and label share rollouts.
+- New tests: scalar re-implementations of both contact models that do not use
+  the simulator, and the jump-bias identity (eq. 21).
