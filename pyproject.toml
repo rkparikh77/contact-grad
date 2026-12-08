@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "contact-grad"
+version = "0.1.0"
+description = "A from-scratch differentiable 2-D contact simulator (penalty and complementarity models, analytic Jacobians) and a study of when first-order gradients through contact can be trusted."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Rahil Parikh" }]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.22"]
+keywords = ["differentiable simulation", "contact", "policy gradient", "zeroth-order", "complementarity", "randomized smoothing", "robotics"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Physics",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+plots = ["matplotlib>=3.5"]
+
+[project.urls]
+Homepage = "https://github.com/rkparikh77/contact-grad"
+Issues = "https://github.com/rkparikh77/contact-grad/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/contact_grad"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
