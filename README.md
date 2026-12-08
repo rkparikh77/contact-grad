@@ -75,7 +75,7 @@ inconclusive, and 3 were refuted or not confirmed. See the Outcome table in
 
 ## Install
 
-Not on PyPI. Install from GitHub (core needs numpy only):
+The core needs numpy only:
 
 ```bash
 pip install contact-grad

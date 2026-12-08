@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "contact-grad"
-version = "0.1.0"
+version = "0.1.1"
 description = "A from-scratch differentiable 2-D contact simulator (penalty and complementarity models, analytic Jacobians) and a study of when first-order gradients through contact can be trusted."
 readme = "README.md"
 license = "MIT"
