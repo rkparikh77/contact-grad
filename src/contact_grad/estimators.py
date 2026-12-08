@@ -70,14 +70,17 @@ def aobg(fo, zo, gamma):
     return a * fo.mean(0) + (1 - a) * zo.mean(0), a
 
 
-def smoothed_reference_1d(fn, lo, hi, sigma, thetas, n=40001, span=8.0):
+def smoothed_reference_1d(fn, lo, hi, sigma, thetas, n=40001, span=8.0, landscape=None):
     """Deterministic references for scalar theta: F and dF/dtheta at `thetas`
     by trapezoid quadrature of the deterministic landscape on a fine grid,
     dF/dtheta = (1/sigma^2) int f(t) (t - theta) p(t - theta) dt.
     Unbiased under jumps. Also returns the same from every second grid point,
     whose difference is the quadrature error estimate."""
-    t = np.linspace(lo - span * sigma, hi + span * sigma, n)
-    f = evaluate(lambda th, g: fn(th[:, 0], g), t[:, None], False)[0]
+    if landscape is None:
+        t = np.linspace(lo - span * sigma, hi + span * sigma, n)
+        f = evaluate(fn, t[:, None], False)[0]
+    else:  # reuse a landscape computed for a wider kernel
+        t, f = landscape
 
     def quad(tt, ff):
         dt = tt[1] - tt[0]

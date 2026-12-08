@@ -67,7 +67,7 @@ def test_alpha_rule_cases():
 
 
 def test_reference_quadrature_matches_closed_form_across_a_jump():
-    fn = lambda t, grad: E.ramp(0)(t[:, None], grad)
+    fn = E.ramp(0)
     thetas = np.array([-0.3, 0.0, 0.1, 0.5])
     ref = E.smoothed_reference_1d(fn, -1, 1, 0.3, thetas)
     true = [E.ramp_closed_form(t, 0.3, 0)[0] for t in thetas]
@@ -77,9 +77,11 @@ def test_reference_quadrature_matches_closed_form_across_a_jump():
 
 def test_reference_agrees_with_antithetic_zobg_on_a_contact_task():
     rng = np.random.default_rng(4)
-    fn = make_throw(None, H=600).slice(1, 3.0)
-    ref = E.smoothed_reference_1d(fn, 4.0, 4.6, 0.3, np.array([4.2]), n=8001)
-    anti = E.zo_anti_terms(lambda th, g: fn(th[:, 0], g), [4.2], 0.3, 20000, rng)[:, 0]
+    task = make_throw(None, H=600)
+    fn = task.unit_slice(1, 0.5)  # launch vy varies, vx = 3
+    u, su = (4.2 - 1) / 7, 0.3 / 7
+    ref = E.smoothed_reference_1d(fn, u - 0.05, u + 0.05, su, np.array([u]), n=8001)
+    anti = E.zo_anti_terms(fn, [u], su, 20000, rng)[:, 0]
     assert abs(anti.mean() - ref["dF"][0]) < 4 * anti.std() / np.sqrt(len(anti))
     assert ref["dF_err"][0] < 0.02 * abs(ref["dF"][0])
 

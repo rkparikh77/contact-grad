@@ -1,0 +1,46 @@
+"""Shared experiment settings. Everything is in unit-box coordinates."""
+import json
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+from contact_grad.tasks import MAKERS  # noqa: E402
+
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+RESULTS = os.path.join(ROOT, "results")
+FIGS = os.path.join(ROOT, "docs", "figures")
+
+# scalar slice per task: (axis that varies, unit value of the other coordinate)
+SLICES = {"throw": (1, 0.5), "push": (0, 1 / 3), "hop": (0, 0.25)}
+# contact models per task; None = complementarity, number = penalty stiffness.
+# k = 1e2 is left out where the soft contact changes the task itself (the ball
+# passes through the wall; the hopper's foot sinks 0.2 m and it never hops).
+MODELS = {"throw": [None, 1e3, 1e4, 1e5], "push": [None, 1e2, 1e3, 1e4, 1e5], "hop": [None, 1e3, 1e4, 1e5]}
+SIGMA = 0.05  # default smoothing scale, in unit-box coordinates
+COLORS = {"FoBG": "#c0392b", "ZoBG": "#2c6fbb", "ZoBG-anti": "#5fa8d3", "AoBG": "#2e8b57", "AoBG-inf": "#b8860b"}
+
+
+def mname(k):
+    return "complementarity" if k is None else f"penalty k={k:.0e}".replace("e+0", "e")
+
+
+def boot_ci(x, stat=np.mean, n=2000, seed=0):
+    """Percentile bootstrap 95% interval over the first axis."""
+    rng = np.random.default_rng(seed)
+    x = np.asarray(x)
+    idx = rng.integers(len(x), size=(n, len(x)))
+    s = np.array([stat(x[i]) for i in idx])
+    return [float(np.percentile(s, 2.5)), float(np.percentile(s, 97.5))]
+
+
+def save(name, obj):
+    os.makedirs(RESULTS, exist_ok=True)
+    with open(os.path.join(RESULTS, name), "w") as f:
+        json.dump(obj, f, indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else float(o))
+
+
+def load(name):
+    with open(os.path.join(RESULTS, name)) as f:
+        return json.load(f)

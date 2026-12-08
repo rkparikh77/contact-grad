@@ -379,3 +379,25 @@ def test_unstable_stiffness_is_rejected():
     with pytest.raises(FloatingPointError):
         m = Penalty(two_body(), 1e3)
         rollout(m, np.array([[0.0, 0.5, np.inf, 0.0]]), np.zeros((1, 3, 1)))
+
+
+def test_sticking_impact_gradient_is_zero_or_mu_and_right_only_on_average():
+    """Complementarity model, ball lands with small horizontal speed and sticks.
+    Continuous time: x_T = vx t_i, so dx_T/dy0 = vx / v_n. The discrete map gives
+    mu on the fraction beta = vx / (mu v_n) of touchdown phases (those that slide
+    for one step) and exactly 0 on the rest; the average is right
+    (DERIVATIONS 4.5). This is empirical bias in the sense of Suh et al. Def. 3.4."""
+    mu, y0, vx, n = 0.5, 0.8, 0.4, 2000
+    m = Complementarity(ball(mu))
+    vn = np.sqrt(2 * G * y0)
+    x0 = np.zeros((n, 4))
+    x0[:, 1] = y0 + np.linspace(-10, 10, n) * vn * H  # twenty steps' worth of phase
+    x0[:, 2] = vx
+    S0 = np.zeros((n, 4, 1))
+    S0[:, 1, 0] = 1
+    S = run(m, x0, 400, dx0=S0)["S"][:, 0, 0]
+    beta = vx / (mu * vn)
+    nonzero = np.abs(S) > 1e-12
+    np.testing.assert_allclose(S[nonzero], mu, atol=1e-9)
+    assert nonzero.mean() == pytest.approx(beta, rel=0.05)
+    assert S.mean() == pytest.approx(vx / vn, rel=0.05)

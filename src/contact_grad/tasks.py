@@ -43,15 +43,26 @@ class Task:
         g = np.einsum("bi,bid->bd", fx, r["S"]) if grad else None
         return f, g, r
 
-    def slice(self, axis, other):
-        """Scalar function of theta[axis] with the other coordinate fixed:
-        t (B,) -> f (B,), g (B,) or None, sig (B,)."""
+    def unit(self):
+        """The task on the unit box: u (B,2) in [0,1]^2 -> f, df/du, sig."""
+        w = self.hi - self.lo
 
-        def fn(t, grad=True):
-            th = np.full((len(t), 2), float(other))
-            th[:, axis] = t
-            f, g, r = self(th, grad)
-            return f, (g[:, axis] if grad else None), r["sig"]
+        def fn(u, grad=True):
+            f, g, r = self(self.lo + u * w, grad)
+            return f, (g * w if grad else None), r["sig"]
+
+        return fn
+
+    def unit_slice(self, axis, other):
+        """Scalar slice in unit coordinates: u (B,1) -> f, df/du (B,1), sig,
+        with the other unit coordinate fixed at `other`."""
+        fn2 = self.unit()
+
+        def fn(u, grad=True):
+            uu = np.full((len(u), 2), float(other))
+            uu[:, axis] = u[:, 0]
+            f, g, sig = fn2(uu, grad)
+            return f, (g[:, [axis]] if grad else None), sig
 
         return fn
 
@@ -62,20 +73,26 @@ def _zeros_dU(theta, H, nu=1):
 
 def make_throw(k=None, H=800, x_wall=1.5, h_wall=1.0, x_goal=3.0, mu=0.5):
     """Point mass launched from (0, 0.05) with velocity theta = (vx, vy) at a
-    one-sided wall of height h_wall at x_wall; cost (x_T - x_goal)^2.
-    The wall blocks rightward motion only while the ball is below its top, which
-    makes the cost jump between 'hit the wall' and 'cleared it'."""
-    # the penalty wall needs some thickness to push back from; the complementarity
-    # wall never penetrates, so 1e-6 only absorbs round-off
-    thick = 1e-6 if k is None else 0.15
-    wall_on = lambda q, gap: (q[:, 1] < h_wall) & (gap > -thick)
+    ledge: for x > x_wall the ground is at height h_wall, with a vertical face
+    at x_wall. Cost (x_T - x_goal)^2. The ball either lands on the ledge or
+    hits its face and drops: the cost jumps between the two."""
+    xw, hw = x_wall, h_wall
+    if k is None:
+        # the complementarity model never penetrates; 1e-6 absorbs round-off
+        face_on = lambda q, gap: (q[:, 1] < hw) & (q[:, 0] <= xw + 1e-6)
+        top_on = lambda q, gap: (q[:, 0] > xw + 1e-6) & (q[:, 1] > hw - 1e-6)
+    else:
+        # penalty: inside the corner, the nearer surface pushes (least penetration)
+        face_on = lambda q, gap: (q[:, 1] < hw) & (q[:, 0] - xw < hw - q[:, 1])
+        top_on = lambda q, gap: (q[:, 0] > xw) & (hw - q[:, 1] <= q[:, 0] - xw)
     sys = System(
         mass=[1.0, 1.0],
         h=H_STEP,
         f0=[0.0, -G],
         contacts=[
             Contact(n=[0, 1], t=[1, 0], d=0.0, mu=mu),
-            Contact(n=[-1, 0], t=[0, 1], d=-x_wall, mu=0.0, enabled=wall_on),
+            Contact(n=[-1, 0], t=[0, 1], d=-xw, mu=0.0, enabled=face_on),
+            Contact(n=[0, 1], t=[1, 0], d=hw, mu=mu, enabled=top_on),
         ],
     )
 
@@ -94,7 +111,7 @@ def make_throw(k=None, H=800, x_wall=1.5, h_wall=1.0, x_goal=3.0, mu=0.5):
                 ("launch vx (m/s)", "launch vy (m/s)"), init, lambda th: _zeros_dU(th, H), cost)
 
 
-def make_push(k=None, H=500, gap0=0.2, goal=0.6, mu=0.5, r=0.1):
+def make_push(k=None, H=500, gap0=0.2, goal=0.6, mu=0.5, r=0.1, h=None):
     """A pusher disc (frictionless) is driven by force theta[0] for the first
     half of the horizon and theta[1] for the second, and pushes an object disc
     that has Coulomb friction with the ground. Coordinates (xp, yp, xo, yo).
@@ -103,7 +120,7 @@ def make_push(k=None, H=500, gap0=0.2, goal=0.6, mu=0.5, r=0.1):
     xo0 = 2 * r + gap0
     sys = System(
         mass=[1.0] * 4,
-        h=H_STEP,
+        h=h or H_STEP,
         f0=[0, -G, 0, -G],
         Bu=[[1.0], [0], [0], [0]],
         contacts=[
@@ -136,7 +153,7 @@ def make_push(k=None, H=500, gap0=0.2, goal=0.6, mu=0.5, r=0.1):
                 ("push force, first half (N)", "push force, second half (N)"), init, controls, cost)
 
 
-def make_hop(k=None, H=1000, ks=400.0, cs=2.0, L0=0.5, m_foot=0.2, freq=3.0):
+def make_hop(k=None, H=1000, ks=400.0, cs=2.0, L0=0.5, m_foot=1.0, freq=3.0):
     """Vertical two-mass hopper, coordinates (y_foot, y_body), leg spring ks.
     The leg force is theta[0] * sin(2 pi freq t), open loop; theta[1] is the
     initial foot height (the hopper is dropped). Cost -y_body(T).
@@ -174,7 +191,7 @@ def make_hop(k=None, H=1000, ks=400.0, cs=2.0, L0=0.5, m_foot=0.2, freq=3.0):
         fx[:, 1] = -1
         return -x[:, 1], fx
 
-    return Task("hop", contact_model(sys, k), H, np.array([0.0, 0.0]), np.array([40.0, 0.3]),
+    return Task("hop", contact_model(sys, k), H, np.array([0.0, 0.1]), np.array([40.0, 0.4]),
                 ("leg force amplitude (N)", "drop height (m)"), init, controls, cost)
 
 

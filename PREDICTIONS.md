@@ -157,3 +157,30 @@ Ten hypotheses with several parts are tested on three tasks; I do not correct
 for multiplicity. A single part passing or failing narrowly should be read as
 weak evidence. The claims I would stand behind are those that hold on every task
 they apply to.
+
+## Changes (2026-12-07, after the simulator tests and the landscape plot, before any estimator experiment)
+
+No hypothesis above was edited. Task constants were fixed as follows, for
+reasons found while building and testing the simulator:
+
+- **Coordinates.** All parameters are rescaled to the unit box; `sigma = 0.05`
+  (5% of each parameter's range) is the default smoothing scale.
+- **throw: the wall became a ledge.** With a zero-thickness wall the penalty
+  model has to give the wall some thickness, and a ball that just cleared the top
+  and dropped into that slab was thrown out at up to 47 m/s (a cost spike of
+  5000). The obstacle is now a step: ground at height 1 m beyond x = 1.5 m with
+  a vertical face, and inside the corner the nearer surface pushes. The jump
+  between "lands on the ledge" and "hits the face" is kept.
+- **Stiffness grids.** `k = 1e2` is used on push only. On throw the ball passes
+  through so soft a face; on hop the foot sinks 0.2 m and the hopper never hops.
+- **hop.** Foot mass 1 kg (with 0.2 kg the explicit integrator diverged at
+  `k = 1e5`); drop height in [0.1, 0.4] m.
+- **gamma** is computed per (task, contact model) on the 41-point grid of the
+  scalar slice, not on a 2-D grid: the reference gradient exists only for scalar
+  slices.
+- **An extra sweep, not predicted above.** While testing gradients through one
+  bounce I derived and verified (`docs/DERIVATIONS.md` 4.4) that the pathwise
+  derivative through a penalty impact has a touchdown-phase error of up to
+  `(h k / m) * tau`. I add a time-step sweep on push (`k = 1e4`, `h` four times
+  smaller) to check that FoBG variance follows `h k / m` and not `k` alone.
+  This is a post-hoc hypothesis and is labelled as such in the note.
