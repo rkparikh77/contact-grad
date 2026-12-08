@@ -37,7 +37,8 @@ def main():
                 ok = (f <= thr).astype(float)
                 s = {"final_F_mean": float(F.mean()), "final_F_ci": boot_ci(F), "final_f_mean": float(f.mean()), "final_f_ci": boot_ci(f),
                      "success_rate": float(ok.mean()), "success_ci": boot_ci(ok), "eta": r["etas"][r["best_eta_index"]],
-                     "eta_index": r["best_eta_index"], "seconds": r["seconds"]}
+                     "eta_index": r["best_eta_index"], "seconds": r["seconds"],
+                     "alpha_mean": r["alpha_mean"], "alpha_zero_frac": r["alpha_zero_frac"]}
                 if e != "ZoBG" and "error" not in base:
                     d = F - np.array(base["F"])  # paired by seed (same start)
                     s["F_minus_ZoBG_mean"], s["F_minus_ZoBG_ci"] = float(d.mean()), boot_ci(d)
@@ -51,7 +52,7 @@ def main():
                 summ[key][e] = s
                 ax[i, j].plot(np.maximum(np.array(r["curve"]) - info["f_min"], 1e-6), color=COLORS[e], label=f"{e} ({100 * s['success_rate']:.0f}%)")
                 rows.append(f"{key:26s} {e:10s} final F {s['final_F_mean']:8.4f} [{s['final_F_ci'][0]:.4f}, {s['final_F_ci'][1]:.4f}]  "
-                            f"success {100 * s['success_rate']:3.0f}% [{100 * s['success_ci'][0]:.0f}, {100 * s['success_ci'][1]:.0f}]  eta#{s['eta_index']}  "
+                            f"success {100 * s['success_rate']:3.0f}% [{100 * s['success_ci'][0]:.0f}, {100 * s['success_ci'][1]:.0f}]  eta#{s['eta_index']} alpha {s['alpha_mean']:.2f} (zero {100 * s['alpha_zero_frac']:.0f}%)  "
                             + (f"F-ZoBG {s['F_minus_ZoBG_mean']:+.4f} [{s['F_minus_ZoBG_ci'][0]:+.4f}, {s['F_minus_ZoBG_ci'][1]:+.4f}]" if "F_minus_ZoBG_mean" in s else "")
                             + (f"  far-side success {100 * s['success_rate_start_hits_face']:.0f}% (n={s['n_start_hits_face']})" if task == "throw" else ""))
             ax[i, j].set_yscale("log"); ax[i, j].set_title(f"{task}, {mname(k)}", fontsize=10)

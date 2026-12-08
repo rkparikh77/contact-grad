@@ -330,7 +330,7 @@ Consequences:
   structure Suh et al. call empirical bias.
 - Each further impact multiplies sensitivities again, so one expects the
   per-sample variance of the FoBG to grow roughly like $(hk/m)^2$ per impact
-  (measured in the note, section 3.3).
+  (measured in the note, section 3.4).
 
 Bound (18) is measured to hold, and to be tight within a factor of about 4, for
 $hk/m$ from 0.25 to 200 (`scripts/derivation_checks.py`; $\tau = 0.131$ s):
@@ -498,10 +498,10 @@ which needs a user-chosen range.
 
 ## Sources opened
 
-- H. J. T. Suh, M. Simchowitz, K. Zhang, R. Tedrake, "Do Differentiable Simulators Give Better Policy Gradients?", ICML 2022, arXiv:2202.00817 (full text, including Appendix C).
-- T. Pang, H. J. T. Suh, L. Yang, R. Tedrake, "Global Planning for Contact-Rich Manipulation via Local Smoothing of Quasi-dynamic Contact Models", arXiv:2206.10787.
+- H. J. T. Suh, M. Simchowitz, K. Zhang, R. Tedrake, "Do Differentiable Simulators Give Better Policy Gradients?", ICML 2022, arXiv:2202.00817 (main text and Appendix C).
+- T. Pang, H. J. T. Suh, L. Yang, R. Tedrake, "Global Planning for Contact-Rich Manipulation via Local Smoothing of Quasi-dynamic Contact Models", arXiv:2206.10787 (abstract and the passages on Anitescu's relaxation and log-barrier smoothing).
 - L. Metz, C. D. Freeman, S. S. Schoenholz, T. Kachman, "Gradients are Not All You Need", arXiv:2111.05803 (first six pages).
-- Beker, Geist, Toussaint, Carpentier, Martius, Posa, "A Tutorial on Complementarity-Based Contact Models for Robotics", arXiv:2611.26600 (author order as on the arXiv listing was not checked).
+- O. Beker, A. R. Geist, M. Posa, M. Toussaint, J. Carpentier, G. Martius, "A Tutorial on Complementarity-Based Contact Models for Robotics", arXiv:2611.26600 (introduction, transcription overview and related-work passages; not every section).
 - MuJoCo documentation, "Computation" chapter, https://mujoco.readthedocs.io/en/stable/computation/index.html.
 
 Not opened (paywalled or blocked); named here only as the tutorial and Suh et

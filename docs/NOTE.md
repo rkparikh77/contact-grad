@@ -52,6 +52,13 @@ unit box:
   the contact mode changes a median of 8 times per rollout with the
   complementarity model and 6 to 40 times with the penalty models.
 
+![landscapes](figures/landscapes.png)
+
+*Experiment 1. Left: cost over both parameters. Middle: the scalar slice used
+for bias and variance, for three contact models, with the smoothed cost.
+Right: the gradient of single rollouts against the reference gradient of the
+smoothed cost.*
+
 **Estimators** (`src/contact_grad/estimators.py`), all given $N$ rollouts: FoBG;
 ZoBG with the zero-noise baseline; ZoBG with antithetic pairs; AoBG, the
 interpolation of Suh et al. with their accuracy constraint; AoBG-inf, the same
@@ -138,15 +145,17 @@ empirical variance is 0.01 to 1.3, and its own interval covers the truth 0% to
 
 ### 3.4 Stiffness (H3, H4) and time step
 
-| per-sample variance | $k=10^2$ | $10^3$ | $10^4$ | $10^5$ | complementarity |
+| per-sample variance, median [IQR over 9 parameter values] | $k=10^2$ | $10^3$ | $10^4$ | $10^5$ | complementarity |
 |---|---|---|---|---|---|
-| push, FoBG | 0.049 | 0.071 | 0.69 | $3.1\times10^5$ | 5.5 |
-| push, ZoBG | 1.11 | 0.92 | 0.93 | 1.01 | 0.85 |
-| hop, FoBG | | 0.84 | 0.45 | $1.8\times10^{13}$ | 1.06 |
-| hop, ZoBG | | 2.84 | 0.65 | 0.62 | 1.43 |
-| throw, FoBG | | 30 | 595 | $1.1\times10^{12}$ | 3.4 |
-| throw, ZoBG | | 151 | 136 | 91 | 71 |
+| push, FoBG | 0.049 [0.016, 0.15] | 0.071 [0.041, 0.16] | 0.69 [0.61, 1.2] | $3.1\times10^5$ [$4.7\times10^3$, $3.4\times10^7$] | 5.5 [2.5, 17] |
+| push, ZoBG | 1.11 [0.55, 1.5] | 0.92 [0.79, 1.2] | 0.93 [0.57, 1.1] | 1.01 [0.55, 1.0] | 0.85 [0.44, 1.1] |
+| hop, FoBG | | 0.84 [0.30, 2.9] | 0.45 [0.20, 5.9] | $1.8\times10^{13}$ [$1.4\times10^{13}$, $3.7\times10^{13}$] | 1.06 [0.15, 12] |
+| hop, ZoBG | | 2.84 [0.87, 3.9] | 0.65 [0.15, 3.7] | 0.62 [0.53, 3.2] | 1.43 [0.50, 5.6] |
+| throw, FoBG | | 30 [5.3, 91] | 595 [69, 1300] | $1.1\times10^{12}$ [$1.1\times10^{10}$, $2.5\times10^{13}$] | 3.4 [1.3, 4.7] |
+| throw, ZoBG | | 151 [91, 220] | 136 [87, 320] | 91 [51, 300] | 71 [16, 210] |
 
+The brackets are the spread across parameter values, not sampling error: each
+variance is estimated from 10000 rollouts.
 ($hk/m = 0.2, 2, 20, 200$ for the four stiffnesses.)
 
 - With soft contact the FoBG is far better: on push at $k = 10^2$ its variance
@@ -154,7 +163,7 @@ empirical variance is 0.01 to 1.3, and its own interval covers the truth 0% to
   $10^5$, and at $10^5$ the FoBG is unusable. ZoBG variance barely moves. This
   agrees with Suh et al.'s stiffness claim.
 - The increase is not monotone on hop between $10^3$ and $10^4$ (H3 refuted in
-  that part).
+  that part; the two interquartile ranges overlap).
 - **Where I disagree with my own prediction (H4 refuted).** With the continuous
   penalty model the FoBG is unbiased at every stiffness, and the coverage of
   its own interval stays between 0.91 and 1.00 at $N = 100$, even at
@@ -195,55 +204,95 @@ one beyond, in line with Suh et al.'s chaos scenario and Metz et al.
 
 ![horizon](figures/horizon.png)
 
-### 3.7 Optimisation (H8, H9)
+### 3.7 Noise scale and sample count
+
+Variance of one sample at the middle of each slice, FoBG / ZoBG:
+
+| | $\sigma = 0.0125$ | 0.025 | 0.05 | 0.1 |
+|---|---|---|---|---|
+| throw, complementarity (next to the jump) | 1.4 / 4260 | 4.1 / 1890 | 4.7 / 415 | 4.5 / 96 |
+| push, complementarity | 5.4 / 0.92 | 5.5 / 0.97 | 7.0 / 0.80 | 5.8 / 0.71 |
+| push, $k = 10^4$ | 0.66 / 0.38 | 0.62 / 0.47 | 0.63 / 0.56 | 0.60 / 0.60 |
+| hop, complementarity | 0.052 / 0.20 | 0.26 / 0.35 | 1.12 / 1.45 | 5.97 / 1.95 |
+| hop, $k = 10^4$ | 0.030 / 0.17 | 2.02 / 0.83 | 5.75 / 1.31 | 6.33 / 1.88 |
+
+Next to a jump, less smoothing makes the ZoBG much noisier (variance 44 times
+higher at $\sigma = 0.0125$ than at 0.1) and makes the FoBG's bias larger
+(3.3); the FoBG's own interval covers the truth 0% of the time at every
+$\sigma$. On push the noise scale hardly matters. On the hopper the FoBG's
+variance rises about 100-fold with $\sigma$, because wider noise reaches more
+distinct contact sequences, while the ZoBG's rises about 10-fold.
+
+Sample count. Away from jumps every estimator's RMSE falls like $1/\sqrt{N}$
+(figure; medians over the 9 parameter values). The informative case is the
+worst parameter value. On throw with the complementarity model, next to the
+jump (true gradient $-15.3$), the RMSE at $N = 10, 100, 1000$ is
+
+| FoBG | AoBG-inf | AoBG | ZoBG |
+|---|---|---|---|
+| 12.54, 12.53, 12.52 | 12.43, 12.41, 12.39 | 9.33, 2.62, 1.08 | 6.58, 2.01, 0.68 |
+
+More samples do nothing for the FoBG or for the interpolation without its
+accuracy constraint; with the constraint the interpolation follows the ZoBG at
+about 1.3 to 1.6 times its error, the price of giving each half $N/2$ rollouts.
+
+![samples](figures/samples.png)
+
+### 3.8 Optimisation (H8, H9)
 
 Projected gradient descent, 16 rollouts per step, 40 steps, 20 seeds paired by
 start, step size chosen on 5 separate seeds (`scripts/exp_descent.py`).
 
 | success rate | FoBG | ZoBG | ZoBG-anti | AoBG | AoBG-inf |
 |---|---|---|---|---|---|
-| throw, complementarity | 50% | 70% | 60% | 65% | 55% |
-| throw, $k=10^3$ | 40% | 65% | 70% | 60% | 55% |
-| throw, $k=10^5$ | 30% | 60% | 50% | 55% | 70% |
-| push, complementarity | 95% | 100% | 100% | 95% | 100% |
+| throw, complementarity | 55% | 65% | 70% | 55% | 50% |
+| throw, $k=10^3$ | 45% | 65% | 70% | 75% | 55% |
+| throw, $k=10^5$ | 35% | 55% | 40% | 65% | 70% |
+| push, complementarity | 95% | 100% | 100% | 100% | 100% |
 | push, $k=10^2$ | 100% | 100% | 100% | 100% | 100% |
-| push, $k=10^5$ | 0% | 100% | 100% | 100% | 100% |
-| hop, complementarity | 50% | 25% | 30% | 20% | 30% |
-| hop, $k=10^3$ | 5% | 5% | 5% | 0% | 0% |
-| hop, $k=10^5$ | 0% | 0% | 0% | 0% | 0% |
+| push, $k=10^5$ | 10% | 100% | 100% | 100% | 100% |
+| hop, complementarity | 15% | 20% | 30% | 10% | 25% |
+| hop, $k=10^3$ | 5% | 5% | 10% | 0% | 0% |
+| hop, $k=10^5$ | 0% | 0% | 0% | 0% | 5% |
 
-Each rate is over 20 seeds, so its interval is about $\pm 20$ points.
+Each rate is over 20 seeds, so its interval is about $\pm 20$ points, and only
+large gaps mean anything.
 
-- *throw*: FoBG ends with a higher smoothed cost than ZoBG on all three models
-  (paired differences 0.38 [0.07, 0.78], 0.60 [0.12, 1.12], 3.0 [1.3, 5.3]) and
-  succeeds less often by 20 to 30 points. From starts on the far side of the
-  jump it succeeds in 18%, 10% and 33% of runs against 45%, 40% and 33% for
-  ZoBG ($n = 10$ to 12). The direction is as predicted; the 30-point gap I
-  predicted is reached in only some cells (H8a not confirmed at that size).
-- *push*: with soft contact FoBG converges fastest and ends level with ZoBG
-  ($-0.0011$ [$-0.0041$, $+0.0009$]); at $k = 10^5$ it never succeeds (H8b, H8c
-  confirmed). With the complementarity model FoBG stalls at a cost about twice
-  the ZoBG's (0.018 against 0.0096; difference $+0.0084$ [$-0.0003$, $+0.0255$]),
-  which is what the empirical bias of 3.5 would do.
-- *hop*: nobody solves it reliably at this budget. FoBG with the
-  complementarity model succeeds more often than ZoBG (+25 points [10, 45]),
-  which I did not predict; the horizon (1000 steps) is at the crossover of 3.6.
-- *interpolation*: AoBG is never the worst of {FoBG, ZoBG, AoBG} except on hop
-  with the complementarity model, where it is behind ZoBG by 0.053 [0.008,
-  0.110] (H8d refuted there). It is also rarely the best: at equal budget each
-  half gets $N/2$ rollouts. Dropping the accuracy constraint (AoBG-inf) costs
-  nothing with penalty models, where the FoBG's large empirical variance near
-  the jump already steers the weight away, and costs as predicted with the
-  complementarity model, where the FoBG looks confident: at the jump AoBG-inf
-  has the FoBG's error (12.4 at $N = 100$) and AoBG has 2.6 (H9 confirmed for
-  one model family, refuted for the other).
+- *push* gives the two clear results. With soft contact FoBG is among the fastest
+  to converge (figure) and ends level with ZoBG (final cost difference $+0.0001$ [$-0.0007$,
+  $+0.0012$]). At $k = 10^5$ it succeeds on 2 of 20 seeds against 20 of 20 and
+  ends 0.313 [0.264, 0.349] higher (H8b, H8c confirmed). With the
+  complementarity model it ends slightly higher than ZoBG, $+0.0039$
+  [$-0.0002$, $+0.0116$], not a clear difference.
+- *throw*: over all starts FoBG ends with a higher smoothed cost than ZoBG
+  (paired differences 0.23 [0.02, 0.53], 0.49 [$-0.11$, 1.09], 1.27 [0.10,
+  2.40]) and succeeds 10 to 20 points less often. From starts on the far side
+  of the jump it succeeds in 27%, 20% and 42% of runs against 36%, 30% and 33%
+  for ZoBG ($n = 10$ to 12). The predicted 30-point gap is not there (H8a not
+  confirmed): ZoBG itself often fails to cross the plateau in 40 steps.
+- *hop*: nobody solves it reliably at this budget and no difference between
+  estimators is clear.
+- *interpolation*: AoBG is the worst of {FoBG, ZoBG, AoBG} beyond its interval
+  in 1 of 9 cells (hop, $k = 10^3$; H8d refuted there). Its mean weight on the
+  FoBG was between 0.00 and 0.40 and exactly zero in 38% to 95% of steps: with
+  8 + 8 rollouts the ZoBG half is too noisy to certify the FoBG half, so in
+  descent AoBG was mostly the ZoBG on half the budget. Whether the accuracy
+  constraint matters in descent is not resolved at 20 seeds (H9); at the
+  estimator level it clearly does (3.7).
 
-Step sizes were chosen from a four-value grid and 7 of 45 choices fell on an
+Step sizes were chosen from a four-value grid and 8 of 45 choices fell on an
 edge of it, so a wider grid could change individual cells.
+
+A caution about this experiment. Its first run used a noise seed that was not
+stable across processes (a bug: Python's `hash()` of a string). After the fix
+the run reproduces exactly, and the table above is from it. The first run's
+cells differed by up to 35 points of success rate (hop, complementarity, FoBG:
+50% then, 15% now). The two push results above were the same in both runs; the
+throw and hop cells were not stable, which is why I do not read more into them.
 
 ![descent](figures/descent.png)
 
-### 3.8 A diagnostic for "do not trust this FoBG batch" (H10: refuted)
+### 3.9 A diagnostic for "do not trust this FoBG batch" (H10: refuted)
 
 Label: the FoBG's RMSE exceeds the ZoBG's at $N = 100$ (true in 56% of 251
 settings). Scores come from one batch of 100 FoBG rollouts. Intervals resample
@@ -272,14 +321,14 @@ decision rule.
 
 ![diagnostic](figures/diagnostic.png)
 
-### 3.9 Where this agrees and disagrees with Suh et al. (2022)
+### 3.10 Where this agrees and disagrees with Suh et al. (2022)
 
 Agrees: strict bias under discontinuities, with the size given by the jump
 formula; empirical bias in the scalar example; FoBG variance rising with contact
 stiffness and with horizon while ZoBG variance does not; FoBG clearly better
-when contact is soft; descent with FoBG failing on the discontinuous and the
-stiff tasks; an interpolation with an accuracy constraint avoiding the worst
-outcomes.
+when contact is soft; descent with FoBG failing on the stiff task. On the
+discontinuous task FoBG descent was worse on average but not by a margin I can
+resolve at 20 seeds.
 
 Differs or adds:
 
@@ -290,9 +339,9 @@ Differs or adds:
    discretisation, and it gets worse as the step shrinks. So "use implicit time
    stepping" removes the stiffness problem and brings another.
 3. For the penalty model the governing number is $hk/m$.
-4. At an equal rollout budget the interpolated estimator was almost never the
-   best of the three, and without its constraint it was as good as with it on
-   penalty models.
+4. At an equal rollout budget the interpolated estimator pays for splitting
+   its samples: at 16 rollouts per step its weight on the FoBG was zero in 38%
+   to 95% of steps.
 5. A batch's own standard error predicted FoBG failure better than I expected
    (AUROC 0.82), but not the strictly biased cases.
 
@@ -309,7 +358,9 @@ Differs or adds:
   ledge corner within one step of the complementarity model and tunnels; it
   shows up as the second of the two jumps in 3.3.
 - Descent: 20 seeds, 40 steps, one budget, a four-value step-size grid. Success
-  rates have intervals of about $\pm 20$ points.
+  rates have intervals of about $\pm 20$ points, and an earlier run with
+  different noise moved individual cells by up to 35 points.
+- `k = 10^2` was not run on throw (see the correction in `PREDICTIONS.md`).
 - The diagnostic was evaluated on settings that share simulators; intervals
   resample simulator groups, but there are only three tasks to hold out.
 - Thirteen hypothesis parts and several post hoc looks, with no correction for
@@ -333,6 +384,8 @@ Differs or adds:
 - Nothing about hardware. This is simulation only.
 
 ## Sources
+
+Compute: experiment 2 took 108 worker-minutes, experiment 3 about 18.
 
 Listed in `docs/DERIVATIONS.md` ("Sources opened"), with the papers that are
 named but were not opened marked as such.

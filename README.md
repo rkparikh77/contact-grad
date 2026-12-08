@@ -24,8 +24,8 @@ interval is in [`docs/NOTE.md`](https://github.com/rkparikh77/contact-grad/blob/
   is biased by exactly the jump times the noise density (measured 12.53,
   predicted 12.53, true gradient -15.3), and no number of samples fixes it.
   First-order variance grows with contact stiffness and with horizon (0.0018 to
-  219 on the hopper with the complementarity model, from 250 to 2000 steps) while zeroth-order variance barely
-  moves. With soft contact the first-order gradient is 23 times lower in
+  219 on the hopper with the complementarity model, from 250 to 2000 steps)
+  while zeroth-order variance barely moves. With soft contact the first-order gradient is 23 times lower in
   variance.
 - **Adds: the governing number is `h k / m`.** The exact derivative of a
   penalty-contact rollout through one impact is off by up to `(h k / m) * tau`,
@@ -36,18 +36,21 @@ interval is in [`docs/NOTE.md`](https://github.com/rkparikh77/contact-grad/blob/
   impact: most rollouts report the same slightly wrong gradient and rare ones
   carry the correction. A 100-sample batch's own 95% interval covered the truth
   58% of the time on the push task, and 18% with a four times smaller step.
-- **Optimisation.** At 16 rollouts per step, first-order descent never solved
-  the stiff push task (0 of 20 seeds; zeroth-order 20 of 20) and solved the
-  throw task 20 to 30 points less often than zeroth-order. On the soft push task
-  it converged fastest. The interpolated estimator avoided the worst outcome in
-  8 of 9 cases and was rarely the best.
+- **Optimisation.** At 16 rollouts per step, first-order descent solved the
+  stiff push task on 2 of 20 seeds (zeroth-order: 20 of 20), and on the soft
+  push task it was among the fastest to converge and ended level. On the throw task it ended
+  with a higher cost on average, but success rates differed by only 10 to 20
+  points with intervals of about 20, so that comparison is not resolved. The
+  interpolated estimator put zero weight on the first-order term in 38% to 95%
+  of steps: at this budget it was mostly the zeroth-order estimator on half the
+  samples.
 - **A prediction of mine that failed.** I expected a batch's empirical variance
   to be a poor warning sign. It was the best single one (AUROC 0.82 [0.71,
   0.92] over 251 settings), though it missed half of the strictly biased cases,
   which a free paired comparison with the zeroth-order estimate caught.
 
-Of 13 pre-registered hypothesis parts, 7 were confirmed, 3 were mixed, and 3
-were refuted or not confirmed at the predicted size. See the Outcome table in
+Of 13 pre-registered hypothesis parts, 7 were confirmed, 3 were mixed or
+inconclusive, and 3 were refuted or not confirmed. See the Outcome table in
 [`PREDICTIONS.md`](https://github.com/rkparikh77/contact-grad/blob/main/PREDICTIONS.md).
 
 ![stiffness](https://raw.githubusercontent.com/rkparikh77/contact-grad/main/docs/figures/stiffness.png)
@@ -157,7 +160,8 @@ python examples/quickstart.py
 ```
 
 Seeds are fixed in the scripts. Experiment 2 used 108 worker-minutes on this
-machine (about 30 minutes on 4 processes) and experiment 3 about 9 minutes. The
+machine (about 30 minutes on 4 processes) and experiment 3 about 18
+worker-minutes (5 minutes on 4 processes). The
 committed `results/bias_variance.json` was produced by one full run plus two
 merged partial runs (`--only throw` after the throw task's interpolation
 tolerance was recomputed for the ledge geometry, and `--only dt_compl` for a

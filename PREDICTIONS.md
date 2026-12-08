@@ -200,11 +200,11 @@ Verdicts use the refutation criteria written above.
 | H5 complementarity model | **confirmed as written; the prediction missed the main effect** | FoBG unbiased on push and hop (0 of 18), variance 5.5 and 1.06 against 3.1e5 and 1.8e13 for the k = 1e5 penalty model; biased on throw as in H2. Not predicted: on push its FoBG variance (5.5) is 6 times the ZoBG's and 77 times the k = 1e3 penalty model's, and coverage at N = 100 is 0.58 (0.32 to 0.95). The cause is derived in `docs/DERIVATIONS.md` 4.5 and 4.6. |
 | H6 horizon | **confirmed** | hop, 250 to 2000 steps: FoBG 0.0018 to 219 (complementarity), 1.5e-5 to 6.5 (k = 1e3), 8.6e-5 to 391 (k = 1e4); ZoBG stays between 0.09 and 3.0. ZoBG is lower at 2000 steps in all three; the crossover is near 1000. |
 | H7 noise scale | **confirmed** | bias at the jump against sigma: slope -0.999 (complementarity), -1.036 (k = 1e4). ZoBG variance at the jump 7130, 1990, 610, 169 for sigma = 0.0125 .. 0.1. |
-| H8a throw, far-side starts | **not confirmed at the predicted size** | success from starts that hit the face: FoBG 18%, ZoBG 45%, AoBG 36% (complementarity, n = 11); 10%, 40%, 30% (k = 1e3, n = 10); 33%, 33%, 25% (k = 1e5, n = 12). Over all 20 starts FoBG is behind ZoBG by 20 [5, 40], 25 [5, 45] and 30 [5, 55] points, and its final smoothed cost is higher by 0.38 [0.07, 0.78], 0.60 [0.12, 1.12], 3.0 [1.3, 5.3]. Right direction, smaller than 30 points in most cells, and n is small. |
-| H8b push, soft and complementarity | **confirmed** | final cost FoBG minus ZoBG: -0.0011 [-0.0041, +0.0009] (k = 1e2), +0.0084 [-0.0003, +0.0255] (complementarity; the point estimate goes against FoBG). |
-| H8c push, k = 1e5 | **confirmed** | FoBG never succeeds (0 of 20), final cost higher by 0.337 [0.324, 0.347]. |
-| H8d AoBG never worst | **refuted on 1 of 9** | hop with the complementarity model: AoBG is the worst of the three, behind ZoBG by 0.053 [0.008, 0.110]. Holds in the other 8 cells. |
-| H9 interpolation needs the constraint | **confirmed for the complementarity model, refuted for penalty models** | throw success: AoBG-inf 55% against FoBG 50% and AoBG 65% (complementarity); but 55% against 40% (k = 1e3) and 70% against 30% (k = 1e5), where AoBG-inf is as good as AoBG. At the estimator level the effect is clear: at the jump AoBG-inf has the FoBG's error (12.4 against 12.5 at N = 100) and AoBG has 2.6 (ZoBG 2.0). With penalty models the FoBG's empirical variance is large near the jump, so minimum variance alone already avoids it. |
+| H8a throw, far-side starts | **not confirmed** | success from starts that hit the face: FoBG 27%, ZoBG 36%, AoBG 27% (complementarity, n = 11); 20%, 30%, 50% (k = 1e3, n = 10); 42%, 33%, 50% (k = 1e5, n = 12). Over all 20 starts FoBG is behind ZoBG by 10 [0, 25], 20 [-5, 45] and 20 [-15, 55] points, and its final smoothed cost is higher by 0.23 [0.02, 0.53], 0.49 [-0.11, 1.09], 1.27 [0.10, 2.40]. The direction is as predicted over all starts; the 30-point gap is not there. |
+| H8b push, soft and complementarity | **confirmed** | final cost FoBG minus ZoBG: +0.0001 [-0.0007, +0.0012] (k = 1e2), +0.0039 [-0.0002, +0.0116] (complementarity; the point estimate goes against FoBG). |
+| H8c push, k = 1e5 | **confirmed** | FoBG succeeds on 2 of 20 seeds against 20 of 20, final cost higher by 0.313 [0.264, 0.349]. |
+| H8d AoBG never worst | **refuted on 1 of 9** | hop with k = 1e3: AoBG is the worst of the three, behind ZoBG by 0.038 [0.003, 0.081]. Holds in the other 8 cells. Its mean weight on the FoBG was 0.00 to 0.40 and exactly zero in 38% to 95% of steps, so in descent it was mostly the ZoBG on half the budget. |
+| H9 interpolation needs the constraint | **clear for the estimator, inconclusive in descent** | At the jump with the complementarity model AoBG-inf has the FoBG's error (12.4 against 12.5 at N = 100) and AoBG has 2.6 (ZoBG 2.0). In descent on throw, AoBG-inf against FoBG and AoBG: 50%, 55%, 55% (complementarity), 55%, 45%, 75% (k = 1e3), 70%, 35%, 65% (k = 1e5): no consistent ordering at 20 seeds. With penalty models the FoBG's empirical variance is large near the jump, so minimum variance alone already avoids it. |
 | H10 diagnostic | **refuted** | 251 settings in 27 simulator groups. S1 (empirical standard error alone) is the best single score: AUROC 0.82 [0.71, 0.92]; held out 0.88 (hop), 0.75 (push), 0.80 (throw), 0.79 (stiffness). S2 mode mismatch 0.69 (held out 0.80, 0.47, 0.74, 0.64); S3 paired z 0.70 (0.57, 0.77, 0.72, 0.69). I predicted S1 below 0.7 and S2, S3 at 0.8 or more. |
 
 Post hoc analyses (not predicted above, so weaker evidence):
@@ -220,3 +220,22 @@ Post hoc analyses (not predicted above, so weaker evidence):
 - **Diagnostic.** S1 misses 48% of the 25 settings where the FoBG is
   demonstrably biased; S3 flags all of them. Flagging when either exceeds its
   threshold gives held-out AUROC 0.85, 0.90, 0.83 and 0.78.
+
+Note on experiment 3. The descent numbers above are from the reproducible run.
+A first run seeded its noise with Python's `hash()` of a string, which differs
+between processes, so it could not be regenerated; the seed now uses
+`zlib.crc32` and a second run reproduces the file exactly. The first run's
+cells differed from these by up to 35 points of success rate (hop,
+complementarity, FoBG: 50% then, 15% now), which is a fair picture of the noise
+at 20 seeds and 16 rollouts per step. H8b and H8c had the same verdict in both runs, and H8d was refuted
+in one cell in both (a different cell each time).
+
+## Correction (2026-12-07, after the experiments)
+
+The Changes section says `k = 1e2` was left out of throw because the ball
+passes through so soft a face. That was observed with the first geometry (the
+thin wall). With the ledge that was actually used, a probe shows the ball does
+not pass through at `k = 1e2` (the cost along the slice keeps its jump). So
+leaving `k = 1e2` out of throw was not necessary; it is simply not covered.
+The reason given for hop still holds (static sag 0.196 m, a median of 1
+contact-mode change per rollout).
