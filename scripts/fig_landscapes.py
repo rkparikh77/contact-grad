@@ -9,29 +9,8 @@ from multiprocessing import Pool
 
 import numpy as np
 
-from common import FIGS, MAKERS, MODELS, RESULTS, SIGMA, SLICES, mname, save
+from common import FIGS, MAKERS, MODELS, SIGMA, SLICES, fine_landscape, mname, save
 from contact_grad import estimators as E
-
-LO, HI, NFINE = -0.6, 1.6, 44001  # covers 6 sigma for sigma up to 0.1
-CACHE = os.path.join(RESULTS, "cache")
-
-
-def cache_path(task, k, H=None):
-    return os.path.join(CACHE, f"{task}_{'lcp' if k is None else int(k)}_{H or 'default'}.npz")
-
-
-def fine_landscape(task, k, H=None):
-    """Deterministic cost on a fine grid along the task's slice (cached)."""
-    p = cache_path(task, k, H)
-    if not os.path.exists(p):
-        os.makedirs(CACHE, exist_ok=True)
-        t = MAKERS[task](k) if H is None else MAKERS[task](k, H=H)
-        fn = t.unit_slice(*SLICES[task])
-        u = np.linspace(LO, HI, NFINE)
-        np.savez(p, u=u, f=E.evaluate(fn, u[:, None], False)[0])
-    d = np.load(p)
-    return d["u"], d["f"]
-
 
 def one(args):
     task, k = args

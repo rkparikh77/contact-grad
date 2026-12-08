@@ -44,3 +44,25 @@ def save(name, obj):
 def load(name):
     with open(os.path.join(RESULTS, name)) as f:
         return json.load(f)
+
+
+LO, HI, NFINE = -0.6, 1.6, 44001  # fine 1-D grid; covers 6 sigma for sigma up to 0.1
+CACHE = os.path.join(RESULTS, "cache")
+
+
+def make(task, k, H=None, h=None):
+    kw = {key: v for key, v in (("H", H), ("h", h)) if v is not None}
+    return MAKERS[task](k, **kw)
+
+
+def fine_landscape(task, k, H=None, h=None):
+    """Deterministic cost on the fine grid along the task's slice (cached on disk)."""
+    from contact_grad import estimators as E
+
+    p = os.path.join(CACHE, f"{task}_{'lcp' if k is None else int(k)}_{H or 'default'}_{h or 'default'}.npz")
+    if not os.path.exists(p):
+        os.makedirs(CACHE, exist_ok=True)
+        u = np.linspace(LO, HI, NFINE)
+        np.savez(p, u=u, f=E.evaluate(make(task, k, H, h).unit_slice(*SLICES[task]), u[:, None], False)[0])
+    d = np.load(p)
+    return d["u"], d["f"]
