@@ -138,9 +138,10 @@ def main():
             v = np.array([[r[e]["var1"] for r in pick(R, sweep="horizon", k=k, H=H)] for H in Hs])
             a.errorbar(Hs, np.median(v, 1), yerr=[np.median(v, 1) - v.min(1), v.max(1) - np.median(v, 1)], marker="o", color=COLORS[e], label=e, capsize=3)
             summ["horizon"].setdefault(mname(k), {})[e] = {str(H): gmed(x) for H, x in zip(Hs, v)}
-        a.set_xscale("log"); a.set_yscale("log"); a.set_xlabel("horizon (steps of 0.002 s)"); a.set_title(f"hop, {mname(k)}", fontsize=10)
-    ax[0].set_ylabel("variance of one sample (median, min to max over 3 parameters)"); ax[0].legend(fontsize=8)
-    fig.suptitle("Variance against horizon on the hopper. Simulation only.", fontsize=10)
+        a.set_xscale("log"); a.set_yscale("log"); a.set_xticks(Hs); a.set_xticklabels(Hs); a.minorticks_off()
+        a.set_xlabel("horizon (steps of 0.002 s)"); a.set_title(f"hop, {mname(k)}", fontsize=10)
+    ax[0].set_ylabel("variance of one sample"); ax[0].legend(fontsize=8)
+    fig.suptitle("Variance against horizon on the hopper: median, with min to max over 3 parameter values. Simulation only.", fontsize=10)
     fig.tight_layout(); fig.savefig(os.path.join(FIGS, "horizon.png"), dpi=130); plt.close(fig)
 
     # ---------- error against sample count ----------

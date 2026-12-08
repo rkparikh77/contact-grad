@@ -1,21 +1,21 @@
 {
- "n_settings": 242,
- "n_groups": 26,
- "positive_rate": 0.5454545454545454,
+ "n_settings": 251,
+ "n_groups": 27,
+ "positive_rate": 0.5617529880478087,
  "positive_rate_by_task": {
   "hop": 0.53125,
-  "push": 0.47435897435897434,
+  "push": 0.5287356321839081,
   "throw": 0.6470588235294118
  },
- "positive_rate_secondary_label": 0.4380165289256198,
+ "positive_rate_secondary_label": 0.4541832669322709,
  "scores": {
   "rel_se": {
-   "auroc_all": 0.8554752066115703,
+   "auroc_all": 0.8202772404900065,
    "auroc_all_ci": [
-    0.7676357227925389,
-    0.9413754425486166
+    0.7119420260435867,
+    0.9183898560992505
    ],
-   "auroc_secondary_label": 0.8990011098779135,
+   "auroc_secondary_label": 0.8561915738250736,
    "splits": {
     "hold out task hop": {
      "threshold": 0.16353777869081337,
@@ -35,19 +35,19 @@
     },
     "hold out task push": {
      "threshold": 0.20373808238305435,
-     "n_test": 78,
-     "test_positive_rate": 0.47435897435897434,
-     "auroc_test": 0.8648648648648649,
+     "n_test": 87,
+     "test_positive_rate": 0.5287356321839081,
+     "auroc_test": 0.7529162248144221,
      "auroc_test_ci": [
-      0.7606851234575422,
-      1.0
+      0.47095761381475665,
+      0.9631758241758241
      ],
-     "balanced_acc_test": 0.7498352010547132,
+     "balanced_acc_test": 0.6998939554612937,
      "balanced_acc_test_ci": [
-      0.41935483870967744,
-      0.9861111111111112
+      0.43935483870967745,
+      0.9202772556390977
      ],
-     "per_batch_balanced_acc_test": 0.7524653922214898
+     "per_batch_balanced_acc_test": 0.7156733828207847
     },
     "hold out task throw": {
      "threshold": 0.16355281778850758,
@@ -67,29 +67,29 @@
     },
     "hold out stiffness (fit on k=1e3,1e5; test on compl., 1e2, 1e4)": {
      "threshold": 0.81315004420757,
-     "n_test": 176,
-     "test_positive_rate": 0.5397727272727273,
-     "auroc_test": 0.8421702404158544,
+     "n_test": 185,
+     "test_positive_rate": 0.5621621621621622,
+     "auroc_test": 0.7946937321937322,
      "auroc_test_ci": [
-      0.7401036583210356,
-      0.9394893733218039
+      0.6505605301268016,
+      0.9107695763799744
      ],
-     "balanced_acc_test": 0.6421052631578947,
+     "balanced_acc_test": 0.6298076923076923,
      "balanced_acc_test_ci": [
-      0.5504562405121775,
-      0.7350595238095238
+      0.5468659156976744,
+      0.7125135869565217
      ],
-     "per_batch_balanced_acc_test": 0.6386881091617934
+     "per_batch_balanced_acc_test": 0.6327599715099715
     }
    }
   },
   "mode_mismatch": {
-   "auroc_all": 0.6949035812672176,
+   "auroc_all": 0.6872662798194713,
    "auroc_all_ci": [
-    0.5871888281724348,
-    0.7961774031174773
+    0.5804501318882986,
+    0.7972635475396046
    ],
-   "auroc_secondary_label": 0.7143798557158713,
+   "auroc_secondary_label": 0.70748495325906,
    "splits": {
     "hold out task hop": {
      "threshold": 0.4075,
@@ -109,19 +109,19 @@
     },
     "hold out task push": {
      "threshold": 0.3225,
-     "n_test": 78,
-     "test_positive_rate": 0.47435897435897434,
-     "auroc_test": 0.492748846407383,
+     "n_test": 87,
+     "test_positive_rate": 0.5287356321839081,
+     "auroc_test": 0.46527041357370097,
      "auroc_test_ci": [
-      0.3185483870967742,
-      0.845679012345679
+      0.31815224463240077,
+      0.7462551440329217
      ],
-     "balanced_acc_test": 0.54614370468029,
+     "balanced_acc_test": 0.5405620360551432,
      "balanced_acc_test_ci": [
-      0.4181034482758621,
-      0.6807070707070704
+      0.4421641791044776,
+      0.6785714285714286
      ],
-     "per_batch_balanced_acc_test": 0.551964403427818
+     "per_batch_balanced_acc_test": 0.5456336161187699
     },
     "hold out task throw": {
      "threshold": 0.4075,
@@ -141,29 +141,29 @@
     },
     "hold out stiffness (fit on k=1e3,1e5; test on compl., 1e2, 1e4)": {
      "threshold": 0.5925,
-     "n_test": 176,
-     "test_positive_rate": 0.5397727272727273,
-     "auroc_test": 0.6504223521767382,
+     "n_test": 185,
+     "test_positive_rate": 0.5621621621621622,
+     "auroc_test": 0.6441120607787274,
      "auroc_test_ci": [
-      0.5041218459965672,
-      0.776751634985978
+      0.5092908928323205,
+      0.7681306706432948
      ],
-     "balanced_acc_test": 0.5605588044184535,
+     "balanced_acc_test": 0.5510446343779677,
      "balanced_acc_test_ci": [
-      0.46062156593406595,
-      0.6491411320656
+      0.4625407013797499,
+      0.6346110245759776
      ],
-     "per_batch_balanced_acc_test": 0.5600974658869395
+     "per_batch_balanced_acc_test": 0.550730056980057
     }
    }
   },
   "paired_z": {
-   "auroc_all": 0.6800964187327824,
+   "auroc_all": 0.6978723404255319,
    "auroc_all_ci": [
-    0.5504938590185713,
-    0.7818543056772275
+    0.5766778160508452,
+    0.7985638251142232
    ],
-   "auroc_secondary_label": 0.7217674805771365,
+   "auroc_secondary_label": 0.7379946215904726,
    "splits": {
     "hold out task hop": {
      "threshold": 0.8749030104155848,
@@ -183,19 +183,19 @@
     },
     "hold out task push": {
      "threshold": 0.8178091533248308,
-     "n_test": 78,
-     "test_positive_rate": 0.47435897435897434,
-     "auroc_test": 0.7218193803559657,
+     "n_test": 87,
+     "test_positive_rate": 0.5287356321839081,
+     "auroc_test": 0.7746553552492047,
      "auroc_test_ci": [
-      0.3790322580645161,
-      0.9092105263157895
+      0.4390727611940299,
+      0.94950213371266
      ],
-     "balanced_acc_test": 0.6443638760711932,
+     "balanced_acc_test": 0.6972428419936373,
      "balanced_acc_test_ci": [
-      0.46411483253588515,
-      0.7960526315789473
+      0.47391786903440625,
+      0.866642958748222
      ],
-     "per_batch_balanced_acc_test": 0.5276235992089651
+     "per_batch_balanced_acc_test": 0.5519273594909863
     },
     "hold out task throw": {
      "threshold": 0.8749030104155848,
@@ -215,35 +215,35 @@
     },
     "hold out stiffness (fit on k=1e3,1e5; test on compl., 1e2, 1e4)": {
      "threshold": 0.7552792354233888,
-     "n_test": 176,
-     "test_positive_rate": 0.5397727272727273,
-     "auroc_test": 0.6656270305393113,
+     "n_test": 185,
+     "test_positive_rate": 0.5621621621621622,
+     "auroc_test": 0.6899335232668566,
      "auroc_test_ci": [
-      0.48216218836834307,
-      0.7844183513246692
+      0.5366160736954538,
+      0.8077945978049015
      ],
-     "balanced_acc_test": 0.6042884990253412,
+     "balanced_acc_test": 0.6225071225071226,
      "balanced_acc_test_ci": [
-      0.4408494425996205,
-      0.7327935985689416
+      0.4762822035687889,
+      0.7522896586189798
      ],
-     "per_batch_balanced_acc_test": 0.5569259259259259
+     "per_batch_balanced_acc_test": 0.5643393874643875
     }
    }
   }
  },
  "auroc_mode_mismatch_minus_rel_se": {
-  "all": -0.16057162534435265,
+  "all": -0.1330109606705352,
   "ci": [
-   -0.2698713300903362,
-   -0.03574578282991964
+   -0.25113918441761746,
+   0.0008125805418585794
   ]
  },
  "auroc_paired_z_minus_rel_se": {
-  "all": -0.1753787878787879,
+  "all": -0.12240490006447458,
   "ci": [
-   -0.3312289775048277,
-   -0.04783258969013483
+   -0.29024947928899003,
+   0.026746353663274856
   ]
  },
  "post_hoc": {
@@ -268,15 +268,15 @@
     "flagged_among_biased_test": null
    },
    "hold out task push": {
-    "auroc_test": 0.8846407382992749,
+    "auroc_test": 0.9024390243902439,
     "auroc_test_ci": [
-     0.5483870967741935,
+     0.6492777589326096,
      1.0
     ],
-    "balanced_acc_test": 0.7699406723796968,
+    "balanced_acc_test": 0.7910922587486744,
     "balanced_acc_test_ci": [
-     0.4334677419354839,
-     0.9305555555555556
+     0.4942508710801393,
+     0.9333333333333333
     ],
     "flagged_among_biased_test": null
    },
@@ -294,15 +294,15 @@
     "flagged_among_biased_test": 1.0
    },
    "hold out stiffness (fit on k=1e3,1e5; test on compl., 1e2, 1e4)": {
-    "auroc_test": 0.7619233268356075,
+    "auroc_test": 0.7778964862298196,
     "auroc_test_ci": [
-     0.6341765180748804,
-     0.8582044956140349
+     0.6696268988165303,
+     0.8736329029130261
     ],
-    "balanced_acc_test": 0.6727095516569201,
+    "balanced_acc_test": 0.6850071225071226,
     "balanced_acc_test_ci": [
-     0.5458734223522955,
-     0.7786347983034818
+     0.5743693693804345,
+     0.7906773673209743
     ],
     "flagged_among_biased_test": 1.0
    }

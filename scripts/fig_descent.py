@@ -56,7 +56,7 @@ def main():
                             + (f"  far-side success {100 * s['success_rate_start_hits_face']:.0f}% (n={s['n_start_hits_face']})" if task == "throw" else ""))
             ax[i, j].set_yscale("log"); ax[i, j].set_title(f"{task}, {mname(k)}", fontsize=10)
             ax[i, j].set_xlabel("gradient step"); ax[i, j].legend(fontsize=7, title="estimator (success rate)", title_fontsize=7)
-        ax[i, 0].set_ylabel("mean cost of the current parameters, minus the best cost on the grid")
+    fig.supylabel("mean cost of the current parameters, minus the best cost on the grid", fontsize=10)
     fig.suptitle(f"Projected gradient descent, {D['N']} rollouts per step, mean over 20 seeds. Simulation only.", fontsize=10)
     fig.tight_layout(); os.makedirs(FIGS, exist_ok=True)
     fig.savefig(os.path.join(FIGS, "descent.png"), dpi=130)

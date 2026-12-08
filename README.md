@@ -9,7 +9,48 @@ toy tasks.
 
 **Simulation only. 2-D point masses. This says nothing about any production simulator.**
 
-RESULTS_PLACEHOLDER
+## What it found
+
+Numbers are from the committed scripts below; variances are per sample, medians
+over 9 parameter values, intervals are 95%. The full write-up with every
+interval is in [`docs/NOTE.md`](https://github.com/rkparikh77/contact-grad/blob/main/docs/NOTE.md).
+
+| variance of one gradient sample (push task) | k=1e2 | k=1e3 | k=1e4 | k=1e5 | complementarity |
+|---|---|---|---|---|---|
+| first-order | 0.049 | 0.071 | 0.69 | 310000 | 5.5 |
+| zeroth-order | 1.11 | 0.92 | 0.93 | 1.01 | 0.85 |
+
+- **Agrees with Suh et al.** Across a jump in the cost the first-order gradient
+  is biased by exactly the jump times the noise density (measured 12.53,
+  predicted 12.53, true gradient -15.3), and no number of samples fixes it.
+  First-order variance grows with contact stiffness and with horizon (0.0018 to
+  219 on the hopper with the complementarity model, from 250 to 2000 steps) while zeroth-order variance barely
+  moves. With soft contact the first-order gradient is 23 times lower in
+  variance.
+- **Adds: the governing number is `h k / m`.** The exact derivative of a
+  penalty-contact rollout through one impact is off by up to `(h k / m) * tau`,
+  far more than the trajectory error. A four times smaller step at fixed k cut
+  first-order variance by 8.5x [3.1, 18.1].
+- **Adds: the complementarity model has its own problem.** It removes the
+  stiffness blow-up (5.5 against 310000), but its time step hides the moment of
+  impact: most rollouts report the same slightly wrong gradient and rare ones
+  carry the correction. A 100-sample batch's own 95% interval covered the truth
+  58% of the time on the push task, and 18% with a four times smaller step.
+- **Optimisation.** At 16 rollouts per step, first-order descent never solved
+  the stiff push task (0 of 20 seeds; zeroth-order 20 of 20) and solved the
+  throw task 20 to 30 points less often than zeroth-order. On the soft push task
+  it converged fastest. The interpolated estimator avoided the worst outcome in
+  8 of 9 cases and was rarely the best.
+- **A prediction of mine that failed.** I expected a batch's empirical variance
+  to be a poor warning sign. It was the best single one (AUROC 0.82 [0.71,
+  0.92] over 251 settings), though it missed half of the strictly biased cases,
+  which a free paired comparison with the zeroth-order estimate caught.
+
+Of 13 pre-registered hypothesis parts, 7 were confirmed, 3 were mixed, and 3
+were refuted or not confirmed at the predicted size. See the Outcome table in
+[`PREDICTIONS.md`](https://github.com/rkparikh77/contact-grad/blob/main/PREDICTIONS.md).
+
+![stiffness](https://raw.githubusercontent.com/rkparikh77/contact-grad/main/docs/figures/stiffness.png)
 
 ## Install
 
@@ -27,14 +68,26 @@ drops a ball with a little sideways speed onto frictional ground and asks how
 its resting position changes with the drop height. Output on this machine:
 
 ```text
-QUICKSTART_PLACEHOLDER
+continuous-time answer: d x_T / d y0 = vx / v_n = 0.1010
+
+complementarity  smoothed gradient (quadrature) +0.1009
+                 first-order : mean +0.1017  per-sample std    0.201  samples with zero gradient 80%
+                 zeroth-order: mean +0.1012  per-sample std    0.146
+penalty k=1e3    smoothed gradient (quadrature) +0.0994
+                 first-order : mean +0.0938  per-sample std    1.889  samples with zero gradient 0%
+                 zeroth-order: mean +0.0988  per-sample std    0.131
+penalty k=1e5    smoothed gradient (quadrature) -0.2367
+                 first-order : mean -27.0574  per-sample std 11093.137  samples with zero gradient 0%
+                 zeroth-order: mean -0.7664  per-sample std   16.150
 ```
 
 The complementarity model gets the right answer on average, but 80% of its
 samples report a gradient of exactly zero and the rest report the friction
 coefficient 0.5: the time step hides the moment of impact from most rollouts
 ([derivation](https://github.com/rkparikh77/contact-grad/blob/main/docs/DERIVATIONS.md), section 4.5).
-The stiff penalty model's first-order samples are useless here.
+At k = 1e5 the penalty model's first-order samples are useless (standard
+deviation 11093), and with this time step the model is coarse enough that even
+its smoothed gradient differs from the other two.
 
 ## Usage
 
@@ -99,9 +152,17 @@ python scripts/fig_bias_variance.py   #                          -> stiffness.pn
 python scripts/exp_descent.py         # experiment 3 (4 cores)   -> results/descent.json
 python scripts/fig_descent.py         #                          -> descent.png
 python scripts/exp_diagnostic.py      # experiment 4             -> results/diagnostic.json, diagnostic.png
+python scripts/derivation_checks.py   # numbers quoted in docs/DERIVATIONS.md
+python examples/quickstart.py
 ```
 
-Seeds are fixed in the scripts. The two long scripts take tens of minutes each.
+Seeds are fixed in the scripts. Experiment 2 used 108 worker-minutes on this
+machine (about 30 minutes on 4 processes) and experiment 3 about 9 minutes. The
+committed `results/bias_variance.json` was produced by one full run plus two
+merged partial runs (`--only throw` after the throw task's interpolation
+tolerance was recomputed for the ledge geometry, and `--only dt_compl` for a
+sweep added later); a fresh full run does all of it in one go with the same
+seeds.
 
 ## Limitations
 

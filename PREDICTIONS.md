@@ -184,3 +184,39 @@ reasons found while building and testing the simulator:
   `(h k / m) * tau`. I add a time-step sweep on push (`k = 1e4`, `h` four times
   smaller) to check that FoBG variance follows `h k / m` and not `k` alone.
   This is a post-hoc hypothesis and is labelled as such in the note.
+
+## Outcome (2026-12-07)
+
+Numbers are from `results/*.json`, produced by the scripts named in the README.
+Variances are per sample, medians over 9 parameter values; intervals are 95%.
+Verdicts use the refutation criteria written above.
+
+| | verdict | evidence |
+|---|---|---|
+| H1 scalar anchor | **confirmed** | FoBG variance matches `beta (1 - beta) / nu^2` (61.0 measured, 61.3 closed form at nu = 0.02); coverage at N = 100 falls from 0.92 (nu = 0.02) to 0.40 (0.004) to 0.10 (0.0008); Heaviside FoBG identically 0. |
+| H2 strict discontinuity | **confirmed** | throw: measured FoBG bias equals `-sum_j J_j p_sigma(theta_j - theta)` within 1.2 standard errors at all 9 parameters, and within 1.1% where the bias is large (12.53 measured, 12.53 predicted at the worst point), for the complementarity model (2 jumps) and penalty k = 1e3 (14 jumps). ZoBG unbiased everywhere. At k = 1e5 the FoBG variance (1e12) hides any bias. |
+| H3 stiffness and variance | **mostly confirmed, one part refuted** | push: FoBG 0.049, 0.071, 0.69, 3.1e5 for k = 1e2 .. 1e5 against ZoBG 1.11, 0.92, 0.93, 1.01; below ZoBG at 1e2, above at 1e5. hop: FoBG 0.84, 0.45, 1.8e13, so **not monotone** between 1e3 and 1e4. ZoBG changes by less than 5x. |
+| H4 empirical bias with a continuous stiff model | **first part confirmed, second part refuted** | push, penalty: FoBG unbiased at every k (0 of 36 parameter values with \|z\| > 3). But coverage of its own interval stays at 0.91 to 1.00 at N = 100 for k >= 1e4, and at 0.91 and 0.87 at N = 10 next to the contact-making threshold. Lowest seen: 0.77 (N = 10, k = 1e4). The stiff penalty model's FoBG is very noisy, and its own standard error says so. |
+| H5 complementarity model | **confirmed as written; the prediction missed the main effect** | FoBG unbiased on push and hop (0 of 18), variance 5.5 and 1.06 against 3.1e5 and 1.8e13 for the k = 1e5 penalty model; biased on throw as in H2. Not predicted: on push its FoBG variance (5.5) is 6 times the ZoBG's and 77 times the k = 1e3 penalty model's, and coverage at N = 100 is 0.58 (0.32 to 0.95). The cause is derived in `docs/DERIVATIONS.md` 4.5 and 4.6. |
+| H6 horizon | **confirmed** | hop, 250 to 2000 steps: FoBG 0.0018 to 219 (complementarity), 1.5e-5 to 6.5 (k = 1e3), 8.6e-5 to 391 (k = 1e4); ZoBG stays between 0.09 and 3.0. ZoBG is lower at 2000 steps in all three; the crossover is near 1000. |
+| H7 noise scale | **confirmed** | bias at the jump against sigma: slope -0.999 (complementarity), -1.036 (k = 1e4). ZoBG variance at the jump 7130, 1990, 610, 169 for sigma = 0.0125 .. 0.1. |
+| H8a throw, far-side starts | **not confirmed at the predicted size** | success from starts that hit the face: FoBG 18%, ZoBG 45%, AoBG 36% (complementarity, n = 11); 10%, 40%, 30% (k = 1e3, n = 10); 33%, 33%, 25% (k = 1e5, n = 12). Over all 20 starts FoBG is behind ZoBG by 20 [5, 40], 25 [5, 45] and 30 [5, 55] points, and its final smoothed cost is higher by 0.38 [0.07, 0.78], 0.60 [0.12, 1.12], 3.0 [1.3, 5.3]. Right direction, smaller than 30 points in most cells, and n is small. |
+| H8b push, soft and complementarity | **confirmed** | final cost FoBG minus ZoBG: -0.0011 [-0.0041, +0.0009] (k = 1e2), +0.0084 [-0.0003, +0.0255] (complementarity; the point estimate goes against FoBG). |
+| H8c push, k = 1e5 | **confirmed** | FoBG never succeeds (0 of 20), final cost higher by 0.337 [0.324, 0.347]. |
+| H8d AoBG never worst | **refuted on 1 of 9** | hop with the complementarity model: AoBG is the worst of the three, behind ZoBG by 0.053 [0.008, 0.110]. Holds in the other 8 cells. |
+| H9 interpolation needs the constraint | **confirmed for the complementarity model, refuted for penalty models** | throw success: AoBG-inf 55% against FoBG 50% and AoBG 65% (complementarity); but 55% against 40% (k = 1e3) and 70% against 30% (k = 1e5), where AoBG-inf is as good as AoBG. At the estimator level the effect is clear: at the jump AoBG-inf has the FoBG's error (12.4 against 12.5 at N = 100) and AoBG has 2.6 (ZoBG 2.0). With penalty models the FoBG's empirical variance is large near the jump, so minimum variance alone already avoids it. |
+| H10 diagnostic | **refuted** | 251 settings in 27 simulator groups. S1 (empirical standard error alone) is the best single score: AUROC 0.82 [0.71, 0.92]; held out 0.88 (hop), 0.75 (push), 0.80 (throw), 0.79 (stiffness). S2 mode mismatch 0.69 (held out 0.80, 0.47, 0.74, 0.64); S3 paired z 0.70 (0.57, 0.77, 0.72, 0.69). I predicted S1 below 0.7 and S2, S3 at 0.8 or more. |
+
+Post hoc analyses (not predicted above, so weaker evidence):
+
+- **Time step, penalty** (`DERIVATIONS` 4.4): at k = 1e4, a four times smaller
+  step cut the FoBG variance on push by 8.5x [3.1, 18.1] (0.69 to 0.096), to
+  about the k = 1e3 level (0.071), while ZoBG stayed at 0.93 and 0.86. Consistent
+  with `h k / m` governing the variance rather than `k` alone.
+- **Time step, complementarity** (`DERIVATIONS` 4.6): the derivation predicts the
+  FoBG variance grows like `1/h`. Measured on push: 5.5 to 21.0, a factor 4.2
+  [3.6, 5.6] for a four times smaller step; coverage at N = 100 fell from 0.58
+  to 0.18. Refining the step makes this model's first-order gradient worse.
+- **Diagnostic.** S1 misses 48% of the 25 settings where the FoBG is
+  demonstrably biased; S3 flags all of them. Flagging when either exceeds its
+  threshold gives held-out AUROC 0.85, 0.90, 0.83 and 0.78.

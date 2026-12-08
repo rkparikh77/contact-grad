@@ -94,7 +94,8 @@ needs $v_s \to 0$. Persistent contact converges without conditions on $c$: at
 rest $k\delta = mg$, so $\delta = mg/k$.
 
 Measured on the pushing task (object displacement, penalty minus
-complementarity, $h\sqrt{k}$ fixed at 0.2; `tests/test_sim.py`):
+complementarity, $h\sqrt{k}$ fixed at 0.2; `scripts/derivation_checks.py`,
+asserted in `tests/test_sim.py`):
 
 | case | $k=10^3$ | $10^4$ | $10^5$ | $10^6$ |
 |---|---|---|---|---|
@@ -332,7 +333,17 @@ Consequences:
   (measured in the note, section 3.3).
 
 Bound (18) is measured to hold, and to be tight within a factor of about 4, for
-$hk/m$ from 0.25 to 200.
+$hk/m$ from 0.25 to 200 (`scripts/derivation_checks.py`; $\tau = 0.131$ s):
+
+| $k$ | $h$ | $hk/m$ | $h\omega$ | secant slope | pathwise min | pathwise max | max error | bound |
+|---|---|---|---|---|---|---|---|---|
+| $10^4$ | $2.5\times10^{-5}$ | 0.25 | 0.003 | $-0.380$ | $-0.398$ | $-0.372$ | 0.018 | 0.033 |
+| $10^4$ | $10^{-4}$ | 1 | 0.010 | $-0.380$ | $-0.425$ | $-0.320$ | 0.060 | 0.131 |
+| $10^4$ | $4\times10^{-4}$ | 4 | 0.040 | $-0.379$ | $-0.430$ | $-0.004$ | 0.375 | 0.523 |
+| $10^5$ | $10^{-4}$ | 10 | 0.032 | $-0.243$ | $-1.414$ | $-0.202$ | 1.171 | 1.307 |
+| $10^3$ | $2\times10^{-3}$ | 2 | 0.063 | $-0.818$ | $-0.910$ | $-0.746$ | 0.092 | 0.261 |
+| $10^4$ | $2\times10^{-3}$ | 20 | 0.200 | $-0.373$ | $-2.373$ | $-0.300$ | 2.000 | 2.614 |
+| $10^5$ | $2\times10^{-3}$ | 200 | 0.632 | $-0.216$ | $-24.677$ | $+2.315$ | 24.461 | 26.145 |
 
 ### 4.5 Pathwise derivative through a sticking impact in the complementarity model
 
